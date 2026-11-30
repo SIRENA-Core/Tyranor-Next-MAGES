@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.7（versionCode 14）
+
+- 同步上游 Impacto 1.0.0（`ad202045`），包括手柄操作引擎菜单、CHAOS;HEAD Love Chu☆Chu! 的菜单与开场修复，以及注音显示修复。
+- 在新基线上保留并重新导出全部 84 个宿主补丁。补丁 0053 合并了上游窗口设置与宿主调试模式配置的字段。vcpkg 基线随上游更新，SDL3 的原生库与 Android Java 层仍配套使用 3.4.10。
+- Profile 快照只更新了上游有配置变更的 `chlcc`、`cclcc`、`cclcc-switch`。其余 9 个 profile 快照一致。未执行 Android 游戏内回归。
+
 ## 0.4.6（versionCode 13）
 
 - 修复（补丁 0083，通用，可向上游提交）：OpenGL ES 片段着色器默认精度改为优先使用 `highp float`（检测 `GL_FRAGMENT_PRECISION_HIGH`，不支持时回退 `mediump float`）。此前 `ShaderHeaderFrag` 对所有 GLES 设备写死 `precision mediump float;`，在严格按 FP16 执行片段采样的移动 GPU 上，对 `3072×6000` 字库图集（如 `sg-pc` 的 `FONT.PNG`）在下半区（`v > 0.5`）UV 量化步长可达约 3 像素，导致字形裁边与邻格串扰。已核对全部 `src/shaders/opengl/*_{vert,frag}.glsl`，无 uniform 精度冲突。
