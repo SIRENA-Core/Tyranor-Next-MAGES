@@ -17,7 +17,7 @@ tips and the share of seen CGs.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 72fbdd117ae6eeedd893f6e274ad47dac6b7eeb1..fbff4b34ac1a52d996a98c33a9693803d92f066c 100644
+index b2194f375413cfff49341686a87cc84eca84b3b6..a76b614f99036321e8e9f82a9954315ddb2d27f4 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -275,6 +275,10 @@ set(Impacto_Src
@@ -67,7 +67,7 @@ index df7ffc777196bc38366ebf92857d79bb94ddf03d..13f07e604eb5e8aba85b3f92a3f90a57
          Path = { Mount = "system", Id = 13 },
          DesignWidth = 3072,
 diff --git a/src/game.cpp b/src/game.cpp
-index a6c84b7a4a4ad765ae72112d0e2cb1875168240f..d7e0bd529d067c8dd1615c9ac7a7df3d66ae30c8 100644
+index 3f4ce6b3f7e36de886cacfbedcd2e869f2a2545f..b9b6f1f3330e898499c5e397c1bebe508660e6e2 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,4 +1,7 @@
@@ -78,7 +78,7 @@ index a6c84b7a4a4ad765ae72112d0e2cb1875168240f..d7e0bd529d067c8dd1615c9ac7a7df3d
  #include "game.h"
  
  #include "text/dialoguepage.h"
-@@ -773,6 +776,9 @@ void Render() {
+@@ -781,6 +784,9 @@ void Render() {
    // original (0x43cca0), over the title menu
    if (Profile::GameSpecific::GameSpecificType == UI::GameSpecificType::SGHD) {
      SGHD::MovieLibrary::Render();

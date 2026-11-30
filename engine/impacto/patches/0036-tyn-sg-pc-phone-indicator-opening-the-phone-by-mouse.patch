@@ -31,7 +31,7 @@ TYN only.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 90cc99a39ab4bb14f8b705743e09fd56fc5fe766..add956ba579b6922521ed6a0330a05f0cb73c8eb 100644
+index 024297389974b87d4834710480dd80e78026df09..2b956530b8d69671054f972a103b9ee46b53dd3d 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -269,6 +269,7 @@ set(Impacto_Src
@@ -70,10 +70,10 @@ index 2a579ba8640968cc2400b1872ceb7f3755175f28..47ec4d26ad6398c8146783d47a26c7a3
      },
      ["Data"] = {
 diff --git a/src/game.cpp b/src/game.cpp
-index 3a0e06cb6130299dc817814bfb471b896a41c002..8d3ba25b50528502f296490545518f5b271e5eaa 100644
+index 21768717043d64fc481504bf6d2e8bdc179cc2cd..879f9cd8235fc4916a15b326fb778015ae302720 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -361,6 +361,7 @@ void UpdateSystem(float dt) {
+@@ -365,6 +365,7 @@ void UpdateSystem(float dt) {
      Vm::Interface::UpdatePADInput();
      Vm::Interface::UpdatePADHoldInput(updateInterval);
      Vm::Interface::UpdateKBHoldInput(updateInterval);

@@ -29,7 +29,7 @@ key navigation step by step, guide); taps open the sub lists, Back closes them, 
 returns to the title, CONFIG and HELP open; mo6tw-pc-zhs title unchanged.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 85e878c079267a5f7466407ef8b098b698c8fa25..aeb26229f557c22d73f44af8b2c71fdc0c485924 100644
+index 9be4cb151d5524860c128dd7be2859ceae81721a..137b60ef77c52b044a5bc80a77701fea7cecae3e 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -169,6 +169,7 @@ set(Impacto_Src
@@ -48,7 +48,7 @@ index 85e878c079267a5f7466407ef8b098b698c8fa25..aeb26229f557c22d73f44af8b2c71fdc
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -551,6 +553,7 @@ set(Impacto_Header
+@@ -552,6 +554,7 @@ set(Impacto_Header
      src/profile/games/mo6twpc/savemenu.h
      src/profile/games/sghd/optionsmenu.h
      src/profile/games/sghd/helpmenu.h
@@ -56,7 +56,7 @@ index 85e878c079267a5f7466407ef8b098b698c8fa25..aeb26229f557c22d73f44af8b2c71fdc
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -634,6 +637,7 @@ set(Impacto_Header
+@@ -635,6 +638,7 @@ set(Impacto_Header
      src/games/mo8/optionsmenu.h
      src/games/sghd/optionsmenu.h
      src/games/sghd/helpmenu.h

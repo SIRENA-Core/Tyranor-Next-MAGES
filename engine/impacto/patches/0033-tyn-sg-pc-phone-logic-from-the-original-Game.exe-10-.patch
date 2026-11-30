@@ -39,7 +39,7 @@ PhoneWave -> call, the call scene follows; save and load keep the phone data.
 TYN only.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 4bf2c55279e0c45e1247a32cd202e3c3c13c781c..684f98fb3f67166782205a456ba16a4a8e13619d 100644
+index 788c630166fb5cdeacf94acc52d4a8352a72b6a2..b5a8bdcbeb957a09a7bc40aebc0736db64277348 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -267,6 +267,7 @@ set(Impacto_Src
@@ -50,7 +50,7 @@ index 4bf2c55279e0c45e1247a32cd202e3c3c13c781c..684f98fb3f67166782205a456ba16a4a
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -648,6 +649,8 @@ set(Impacto_Header
+@@ -649,6 +650,8 @@ set(Impacto_Header
      src/games/sghd/sysmesbox.h
      src/games/sghd/tipsmenu.h
      src/games/sghd/tipssystem.h

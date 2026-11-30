@@ -32,7 +32,7 @@ opens with its 【New】 header, a tip shows its number, name, second line, labe
 Back returns to the categories and closes the screen.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index d39bd2a4c6cefd394084a0784261450f9afa8a8e..4bf2c55279e0c45e1247a32cd202e3c3c13c781c 100644
+index d6fc446249923a87e31ca41dcada29114661b2e2..788c630166fb5cdeacf94acc52d4a8352a72b6a2 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -171,6 +171,7 @@ set(Impacto_Src
@@ -52,7 +52,7 @@ index d39bd2a4c6cefd394084a0784261450f9afa8a8e..4bf2c55279e0c45e1247a32cd202e3c3
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -557,6 +560,7 @@ set(Impacto_Header
+@@ -558,6 +561,7 @@ set(Impacto_Header
      src/profile/games/sghd/helpmenu.h
      src/profile/games/sghd/titlemenu.h
      src/profile/games/sghd/sysmesbox.h
@@ -60,7 +60,7 @@ index d39bd2a4c6cefd394084a0784261450f9afa8a8e..4bf2c55279e0c45e1247a32cd202e3c3
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -642,6 +646,8 @@ set(Impacto_Header
+@@ -643,6 +647,8 @@ set(Impacto_Header
      src/games/sghd/helpmenu.h
      src/games/sghd/titlemenu.h
      src/games/sghd/sysmesbox.h

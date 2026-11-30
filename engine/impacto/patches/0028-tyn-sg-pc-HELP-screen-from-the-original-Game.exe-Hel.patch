@@ -28,7 +28,7 @@ original (page, page number, tabs, guide), tab tap and E / Q change the page wit
 two-finger back return to the title / system menu, reopening starts at page 1.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 03a3f42aa7a822dee81b25ffff5f61b570d9c501..85e878c079267a5f7466407ef8b098b698c8fa25 100644
+index 4a6245fa925823bc163812587a357739315bbcd1..9be4cb151d5524860c128dd7be2859ceae81721a 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -168,6 +168,7 @@ set(Impacto_Src
@@ -47,7 +47,7 @@ index 03a3f42aa7a822dee81b25ffff5f61b570d9c501..85e878c079267a5f7466407ef8b098b6
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -548,6 +550,7 @@ set(Impacto_Header
+@@ -549,6 +551,7 @@ set(Impacto_Header
      src/profile/games/mo6tw/savemenu.h
      src/profile/games/mo6twpc/savemenu.h
      src/profile/games/sghd/optionsmenu.h
@@ -55,7 +55,7 @@ index 03a3f42aa7a822dee81b25ffff5f61b570d9c501..85e878c079267a5f7466407ef8b098b6
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -630,6 +633,7 @@ set(Impacto_Header
+@@ -631,6 +634,7 @@ set(Impacto_Header
      src/games/mo8/systemmenu.h
      src/games/mo8/optionsmenu.h
      src/games/sghd/optionsmenu.h
@@ -441,7 +441,7 @@ index 0000000000000000000000000000000000000000..f142ea3173555910a2e8e9937de0183a
 +}  // namespace Profile
 +}  // namespace Impacto
 diff --git a/src/profile/ui/helpmenu.cpp b/src/profile/ui/helpmenu.cpp
-index 00ccb8129a9365b7e3ee1aa208c813046015fb39..d57c430fbecce60f82341301650a50e41b4de54e 100644
+index cbc2d7d7fcd0ee58e6e585192ad48494cef36856..fb3ea55da7ecb5620c16685dae72d4dd013f74be 100644
 --- a/src/profile/ui/helpmenu.cpp
 +++ b/src/profile/ui/helpmenu.cpp
 @@ -1,6 +1,7 @@

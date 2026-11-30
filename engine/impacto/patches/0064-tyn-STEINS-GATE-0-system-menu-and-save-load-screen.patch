@@ -30,7 +30,7 @@ and from the title (CONTINUE > LOAD) with the confirmation; the game goes on
 after loading.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 330a9d0f2b30a93a26a0677dc9860a24a74815b6..aaf76e9280dbb06a0353d32e429acb08262c21e6 100644
+index 37bd441807bd0668bb711411d5798707ca702cbf..a5cbd26f92bc0cdc63e62bf0256c0e4e3966a81f 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -285,6 +285,8 @@ set(Impacto_Src
@@ -282,10 +282,10 @@ index 90c5f5560437280c50bfa1b8747f52d59f023290..0419818ae1648b0898e10175282da053
  
  root.Sprites = {};
 diff --git a/src/game.cpp b/src/game.cpp
-index b8c79f398f63ff41c03d563484371e4dbd2dfb27..a5f028bf2e466faa888aecc68308b3a92a4a6303 100644
+index 73e0666c1d32f9311e5b37094836c1dedd9fda9e..52059a7b33b40aea139da5be34340f3122f840ff 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -787,6 +787,10 @@ void Render() {
+@@ -795,6 +795,10 @@ void Render() {
        for (auto const& menu : UI::Menus[DrawComponents[i]]) {
          menu->Render();
        }

@@ -75,10 +75,10 @@ index 35f505dfbf72861879e0bd2eb85ecfe40b0b3409..d7b83cca60c02e75fbcd4d7dd92da29f
  
  void SaveThumbnailData() {
 diff --git a/src/game.cpp b/src/game.cpp
-index 3933c3a4285ced6d81f57294a10c59662e1e4585..5c987520f486cf76ed76fde50a7284e579eb22ed 100644
+index 6ffc519734f0857e8201e19cbad7f97ff965e67a..d5d15288c5df5800a23bef51a7acebf22efa4805 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -658,7 +658,9 @@ static void RenderMain() {
+@@ -666,7 +666,9 @@ static void RenderMain() {
    }
    // STEINS;GATE: priority 10000 puts the movie over everything, the HUD and the text included (original 0x44f840)
    if ((+Profile::Game::GameFeatures & +GameFeature::Video) && Profile::Game::UseMoviePriority &&

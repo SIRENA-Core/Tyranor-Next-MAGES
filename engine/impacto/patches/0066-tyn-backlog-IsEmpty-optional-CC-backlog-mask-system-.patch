@@ -7,10 +7,10 @@ Subject: [PATCH] tyn: backlog IsEmpty, optional CC backlog mask, system menu
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/src/game.cpp b/src/game.cpp
-index a5f028bf2e466faa888aecc68308b3a92a4a6303..381c0f300c9c19a3f3bf0f1a731071d169549861 100644
+index 52059a7b33b40aea139da5be34340f3122f840ff..b296f70095dee05b154014fcfe97f851493cd17e 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -759,6 +759,7 @@ void Render() {
+@@ -767,6 +767,7 @@ void Render() {
            break;
          }
          case DrawComponentType::SystemMenu: {
@@ -18,7 +18,7 @@ index a5f028bf2e466faa888aecc68308b3a92a4a6303..381c0f300c9c19a3f3bf0f1a731071d1
            break;
          }
          case DrawComponentType::PlayData: {
-@@ -790,7 +791,7 @@ void Render() {
+@@ -798,7 +799,7 @@ void Render() {
        // the game's own system menu layer, over the menus of the layer (the
        // STEINS;GATE 0 save screen over its title menu)
        if (DrawComponents[i] == DrawComponentType::SystemMenu)

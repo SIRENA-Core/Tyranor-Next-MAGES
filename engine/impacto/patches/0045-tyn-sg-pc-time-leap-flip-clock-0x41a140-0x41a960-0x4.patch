@@ -14,7 +14,7 @@ frame of all time leaps of the script table.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index add956ba579b6922521ed6a0330a05f0cb73c8eb..b0507d1b58a05edb7f0d7b195df20cb426732dda 100644
+index 2b956530b8d69671054f972a103b9ee46b53dd3d..ee8fb78d8f464f43bcdb1781e9395356c28f9faa 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -273,6 +273,7 @@ set(Impacto_Src

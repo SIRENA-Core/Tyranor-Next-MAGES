@@ -10,7 +10,7 @@ this grew the heap by several MB a minute until Android killed the game.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/src/log.cpp b/src/log.cpp
-index 048daf08feb1f218c814fda14b706914e10b6950..aa07ed1a988fd09196612cd4770d185582391a5e 100644
+index f2f7891d86a6b872ea16e1036f4323f500b4d7c8..7385930f7aea57ad1afbfbffa1abff1963152e4a 100644
 --- a/src/log.cpp
 +++ b/src/log.cpp
 @@ -71,6 +71,7 @@ void ImpLogImpl(LogLevel level, LogChannel channel, fmt::string_view format,

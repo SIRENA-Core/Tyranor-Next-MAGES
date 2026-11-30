@@ -40,10 +40,10 @@ index 647ec809831e5fa53c10dec036ff4b6862779253..04b94a0987b89f045f851c9d46928bc5
  
  inline glm::vec2 NametagPosition{};
 diff --git a/src/text/textparser.cpp b/src/text/textparser.cpp
-index 6f6d2eea4297c8893237bd6145aaaedf75b09218..23d4290564a40b3568fad5a00db6843dc52ce447 100644
+index d7f29ff1cd68124bd3de1f749ca2c6d19af5cbb5..d57068bd8b773378d3943330f792928881d13010 100644
 --- a/src/text/textparser.cpp
 +++ b/src/text/textparser.cpp
-@@ -451,7 +451,17 @@ void TextParser::FinishName() {
+@@ -466,7 +466,17 @@ void TextParser::FinishName() {
      case FixedPos:
        pos = ModeInfo.NamePos + glm::vec2(ModeInfo.MaxNameWidth, 0.0f);
  

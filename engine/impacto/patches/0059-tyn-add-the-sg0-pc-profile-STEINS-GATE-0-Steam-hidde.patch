@@ -33,10 +33,10 @@ with Chinese scripts: title, new game, prologue to SG0_B01_12. Real devices
 not tested.
 
 diff --git a/gamedefinitions.lua b/gamedefinitions.lua
-index f4ae84c967613bbe7463ef6e4a216c0f79374bf8..7963d539a76f2b9ff57eeb6c4b3c100dc3ced5a5 100644
+index 3de592fbc122977f7c061c49e30c8706326d57b8..77c482cccdd37fbf98ebb83364f074422ab0e3e1 100644
 --- a/gamedefinitions.lua
 +++ b/gamedefinitions.lua
-@@ -61,6 +61,12 @@ root.GameDefinitions = {
+@@ -64,6 +64,12 @@ root.GameDefinitions = {
      LauncherOrderId = 10,
      GameProfile = root.BasePaths.RootProfilesDir .. "/sg-pc/game.lua",
    },

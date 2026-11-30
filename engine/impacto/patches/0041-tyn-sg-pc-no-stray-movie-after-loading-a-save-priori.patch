@@ -17,10 +17,10 @@ Only TYN (SGHD instruction set). MuMu (Android 15, not a real device), Chinese d
 no longer starts a video (both channels 0xFFFF, no looping playback); the scene shows only the background and text.
 
 diff --git a/src/game.cpp b/src/game.cpp
-index 2bfa96ce15fd6b36128ccad051488428850e467b..f4a10a5014d347de8fd499bdf9ab1ac02fbfd8be 100644
+index 56aae049f99f2497a6d17419d82a164df4cf4093..e800d45d0dc0f7e671b958b847d7390f16a63c41 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -634,6 +634,12 @@ static void RenderMain() {
+@@ -642,6 +642,12 @@ static void RenderMain() {
          (ScrWork[SW_MOVIEPRI] == 3000 || ScrWork[SW_MOVIEPRI] == 4000)))) {
      Video::VideoRender(ScrWork[SW_MOVIEALPHA] / 256.0f);
    }

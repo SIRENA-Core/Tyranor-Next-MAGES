@@ -32,7 +32,7 @@ index 86965b2b70d47432bf6ac1ef8e1b0e041ff5cc23..df2bad3e1f96f3d11522686e62a977c4
    TryGetMember<int>("PlatformId", PlatformId);
  
 diff --git a/src/profile/game.h b/src/profile/game.h
-index 5479bbb331f2cf5c190b4c7ccf763e18d44c6006..99d34f189fa31c7768a9fcef1d9621ff96e8575e 100644
+index bf5faa4fca7aab6d6020e5fe294e9971a22169e0..d5189ac8f148f592d176ee9f3435af24a7eaeae5 100644
 --- a/src/profile/game.h
 +++ b/src/profile/game.h
 @@ -20,6 +20,9 @@ inline std::optional<std::string> CursorPointerPath;

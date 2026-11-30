@@ -42,10 +42,10 @@ mo6tw-pc-zhs: title menu at x8, forced skip stops at the first choice, back
 to the choice after choosing, choose again, jump to sa01a label 10, unlock.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index bc56b9b38bebbffdcbe6e1b131fd8b12ba6b73d1..bf77904dc27344b082d6b2fcfa31a9cf4d3af4aa 100644
+index 930fefcf5c8cd78336172e6ae603c0a1c6964dd6..ea45aeb2d231e2a6cf5086adc34303a9757cd17c 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -32,6 +32,7 @@ set(Impacto_Src
+@@ -31,6 +31,7 @@ set(Impacto_Src
      src/util.cpp
      src/workqueue.cpp
      src/game.cpp
@@ -859,7 +859,7 @@ index 0000000000000000000000000000000000000000..07bd389c0c1e516dbfa28802adcf5425
 +}  // namespace DebugTools
 +}  // namespace Impacto
 diff --git a/src/game.cpp b/src/game.cpp
-index d7e0bd529d067c8dd1615c9ac7a7df3d66ae30c8..3933c3a4285ced6d81f57294a10c59662e1e4585 100644
+index b9b6f1f3330e898499c5e397c1bebe508660e6e2..6ffc519734f0857e8201e19cbad7f97ff965e67a 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,3 +1,4 @@
@@ -867,7 +867,7 @@ index d7e0bd529d067c8dd1615c9ac7a7df3d66ae30c8..3933c3a4285ced6d81f57294a10c5966
  #include "games/sghd/movielibrary.h"
  #include "games/sghd/clearlist.h"
  #include "games/sghd/soundlibrary.h"
-@@ -326,6 +327,7 @@ void UpdateSystem(float dt) {
+@@ -330,6 +331,7 @@ void UpdateSystem(float dt) {
    }
  
    while (SDL_PollEvent(&e)) {
@@ -875,7 +875,7 @@ index d7e0bd529d067c8dd1615c9ac7a7df3d66ae30c8..3933c3a4285ced6d81f57294a10c5966
      if (e.type == SDL_EVENT_QUIT) {
        if (Profile::Patch::HasScriptedExitLogic) {
          Input::KeyboardButtonWentDown[SDL_SCANCODE_ESCAPE] = true;
-@@ -365,11 +367,19 @@ void UpdateSystem(float dt) {
+@@ -369,11 +371,19 @@ void UpdateSystem(float dt) {
  
      WorkQueue::HandleEvent(&e);
    }
@@ -900,7 +900,7 @@ index d7e0bd529d067c8dd1615c9ac7a7df3d66ae30c8..3933c3a4285ced6d81f57294a10c5966
      UpdateGameState(updateInterval);
  
      for (DrawComponentType value :
-@@ -405,7 +415,9 @@ void UpdateSystem(float dt) {
+@@ -409,7 +419,9 @@ void UpdateSystem(float dt) {
        }
      }
  
@@ -910,7 +910,7 @@ index d7e0bd529d067c8dd1615c9ac7a7df3d66ae30c8..3933c3a4285ced6d81f57294a10c5966
    }
    UpdateSecondCounter -= updateInterval;
  }
-@@ -451,7 +463,7 @@ void Update(float dt) {
+@@ -455,7 +467,7 @@ void Update(float dt) {
    }
  
    if (+Profile::Game::GameFeatures & +GameFeature::Renderer2D) {
@@ -919,7 +919,7 @@ index d7e0bd529d067c8dd1615c9ac7a7df3d66ae30c8..3933c3a4285ced6d81f57294a10c5966
      KeyWaitIcon->Update(dt);
      AutoIconDisplay::Update(dt);
      SkipIconDisplay::Update(dt);
-@@ -669,8 +681,9 @@ void Render() {
+@@ -677,8 +689,9 @@ void Render() {
    Renderer->BeginFrame2D();
  
  #ifndef IMPACTO_DISABLE_IMGUI
@@ -957,7 +957,7 @@ index 42591b3123cf3b6f38f83df59e90dfb8d8fc9fae..31a212b46535a9b2cf9fc9eb8f76257e
    bool LoadSync(int surfId, int archiveId, int fileId);
    void UnloadSync() {}
 diff --git a/src/userconfig.cpp b/src/userconfig.cpp
-index ca879233910af088371f020d17af6d2b543ed3bf..0875a899185f994891550f3e962f1f0b71086e6c 100644
+index 07b646a1a65b0f876786f3675d61c9e03ab53acd..fe8372279e2969c6adb0035ae72cb304f4371d83 100644
 --- a/src/userconfig.cpp
 +++ b/src/userconfig.cpp
 @@ -119,7 +119,8 @@ TOML11_DEFINE_CONVERSION_NON_INTRUSIVE(
@@ -971,13 +971,13 @@ index ca879233910af088371f020d17af6d2b543ed3bf..0875a899185f994891550f3e962f1f0b
  
  TOML11_DEFINE_CONVERSION_NON_INTRUSIVE(
 diff --git a/src/userconfig.h b/src/userconfig.h
-index 8721b54052d776726c773cbde615892e4d612818..216445de6ea49c15822843928198b71ca63a7734 100644
+index c7ef32c3e2115a4b4adad3f37ee3ef4118987cb0..25b552c200bf5e9a0d572c881e81af37012dbf07 100644
 --- a/src/userconfig.h
 +++ b/src/userconfig.h
-@@ -65,6 +65,8 @@ struct Config {
-   bool LoggingToConsole = GetDefaultLogToConsole();
+@@ -77,6 +77,8 @@ struct Config {
    bool LoggingToFile = GetDefaultLogToFile();
    bool SwapConfirmCancelButtons = false;
+   bool PreferBorderless = false;
 +  // porting tools: speed, pause, rewind, saved states, jumps (see debugtools.h)
 +  bool DebugMode = false;
  };

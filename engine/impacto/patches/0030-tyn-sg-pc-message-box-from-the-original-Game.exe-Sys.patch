@@ -28,7 +28,7 @@ on Cancel closes the box, EXIT GAME dims the screen and no longer crashes the sc
 unchanged.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index aeb26229f557c22d73f44af8b2c71fdc0c485924..d39bd2a4c6cefd394084a0784261450f9afa8a8e 100644
+index 137b60ef77c52b044a5bc80a77701fea7cecae3e..d6fc446249923a87e31ca41dcada29114661b2e2 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -170,6 +170,7 @@ set(Impacto_Src
@@ -47,7 +47,7 @@ index aeb26229f557c22d73f44af8b2c71fdc0c485924..d39bd2a4c6cefd394084a0784261450f
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -554,6 +556,7 @@ set(Impacto_Header
+@@ -555,6 +557,7 @@ set(Impacto_Header
      src/profile/games/sghd/optionsmenu.h
      src/profile/games/sghd/helpmenu.h
      src/profile/games/sghd/titlemenu.h
@@ -55,7 +55,7 @@ index aeb26229f557c22d73f44af8b2c71fdc0c485924..d39bd2a4c6cefd394084a0784261450f
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -638,6 +641,7 @@ set(Impacto_Header
+@@ -639,6 +642,7 @@ set(Impacto_Header
      src/games/sghd/optionsmenu.h
      src/games/sghd/helpmenu.h
      src/games/sghd/titlemenu.h

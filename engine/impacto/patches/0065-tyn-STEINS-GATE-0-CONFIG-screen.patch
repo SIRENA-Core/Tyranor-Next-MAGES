@@ -28,7 +28,7 @@ the four pages; dragging the BGM slider and switching voice skip change the
 engine's settings and are still set when the screen is opened again.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index aaf76e9280dbb06a0353d32e429acb08262c21e6..2e8b8205548b96d7a9b44cce1fefc71d4af38fdb 100644
+index a5cbd26f92bc0cdc63e62bf0256c0e4e3966a81f..1fba50e0c45257389afe4cca2897e2d925a521e6 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -287,6 +287,7 @@ set(Impacto_Src

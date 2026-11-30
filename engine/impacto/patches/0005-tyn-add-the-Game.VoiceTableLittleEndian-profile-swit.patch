@@ -26,7 +26,7 @@ index c1e8c2b47289e2ec53511a596cb4f9a44180ca8e..86965b2b70d47432bf6ac1ef8e1b0e04
        TryGetMember<float>("LayFileTexXMultiplier").value_or(1.0f);
    LayFileTexYMultiplier =
 diff --git a/src/profile/game.h b/src/profile/game.h
-index 2f16263118d18ea2ae79f5384591b28f8f4a074a..5479bbb331f2cf5c190b4c7ccf763e18d44c6006 100644
+index aceee77b7c32a4d9854e7efa64809062177a8a4f..bf5faa4fca7aab6d6020e5fe294e9971a22169e0 100644
 --- a/src/profile/game.h
 +++ b/src/profile/game.h
 @@ -19,6 +19,7 @@ inline std::optional<std::string> CursorPointerPath;

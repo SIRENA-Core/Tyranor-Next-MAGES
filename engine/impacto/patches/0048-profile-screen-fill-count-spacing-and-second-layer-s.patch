@@ -28,10 +28,10 @@ index c933376f9a924255ba9c31fd3b130f4ca1c69003..961fe4c0a29bcb3675f0e57d91426de3
  
      MaxLinkedBgBuffers = 2
 diff --git a/src/game.cpp b/src/game.cpp
-index cc7eac72c9b45ca1ccaeeac0fe3136fcaed3ef5c..193319d1b7bfbeb5bd5b5cc1adf9cc824e157194 100644
+index 1952032d7877d610690ed8c4d709a1f5a89d05c8..af16b10a8a7a2cfaeeb27bdb157478dc3105f3e2 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -514,9 +514,12 @@ static void RenderMain() {
+@@ -522,9 +522,12 @@ static void RenderMain() {
        }
      }
  

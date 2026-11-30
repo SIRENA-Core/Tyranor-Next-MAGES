@@ -23,10 +23,10 @@ the three background tint reads. ReportsSaveErrors() is deliberately not extende
 exists SaveSystem::LoadSystemData reports OK for SGHD (the startup script treats Failed as fatal).
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index a6619e49a9b152d48da214a866e28e76375dc53c..70dcb42e4c2511bb327dff3074f7eceed38a69ea 100644
+index 26bd2974b1cb6db73f19ec79c1c89fe2a97e9f35..be5017afd155a579388e6e7a865ed7933f1a2579 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -765,6 +765,7 @@ set(Impacto_Header
+@@ -766,6 +766,7 @@ set(Impacto_Header
      src/vm/opcodetables_mo6twpc.h
      src/vm/opcodetables_rne.h
      src/vm/opcodetables_sgps3.h

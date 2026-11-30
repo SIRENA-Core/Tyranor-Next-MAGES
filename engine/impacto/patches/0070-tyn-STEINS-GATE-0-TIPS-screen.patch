@@ -10,7 +10,7 @@ the text mode table the layout reads; the TIPS bits are the save system ones.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 2e8b8205548b96d7a9b44cce1fefc71d4af38fdb..3ca7416b99dfda2327b1a61239675c734dd38773 100644
+index 1fba50e0c45257389afe4cca2897e2d925a521e6..2d877ba3ac0a22bbd4e593879c1a8b5de27a68fc 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -288,6 +288,7 @@ set(Impacto_Src

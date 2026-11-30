@@ -14,7 +14,7 @@ leaving, so the script goes back to the title.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index b0507d1b58a05edb7f0d7b195df20cb426732dda..72fbdd117ae6eeedd893f6e274ad47dac6b7eeb1 100644
+index ee8fb78d8f464f43bcdb1781e9395356c28f9faa..b2194f375413cfff49341686a87cc84eca84b3b6 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -274,6 +274,7 @@ set(Impacto_Src
@@ -43,7 +43,7 @@ index ebd853c2c265393a694d829551c62a67a1b5318a..df7ffc777196bc38366ebf92857d79bb
          Path = { Mount = "system", Id = 16 },
          DesignWidth = 3072,
 diff --git a/src/game.cpp b/src/game.cpp
-index 193319d1b7bfbeb5bd5b5cc1adf9cc824e157194..a6c84b7a4a4ad765ae72112d0e2cb1875168240f 100644
+index af16b10a8a7a2cfaeeb27bdb157478dc3105f3e2..3f4ce6b3f7e36de886cacfbedcd2e869f2a2545f 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,3 +1,4 @@
@@ -51,7 +51,7 @@ index 193319d1b7bfbeb5bd5b5cc1adf9cc824e157194..a6c84b7a4a4ad765ae72112d0e2cb187
  #include "game.h"
  
  #include "text/dialoguepage.h"
-@@ -768,6 +769,11 @@ void Render() {
+@@ -776,6 +777,11 @@ void Render() {
        }
      }
    }
