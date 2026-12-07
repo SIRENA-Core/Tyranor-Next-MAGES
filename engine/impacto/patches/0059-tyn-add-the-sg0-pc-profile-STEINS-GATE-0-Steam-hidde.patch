@@ -125,10 +125,10 @@ index 0000000000000000000000000000000000000000..cd82ecfcbb8ce5261dd45e3d3fb46de6
 \ No newline at end of file
 diff --git a/profiles/sg0-pc/dialogue.lua b/profiles/sg0-pc/dialogue.lua
 new file mode 100644
-index 0000000000000000000000000000000000000000..2586964e2ffb168eafcad44321de00f76b961f86
+index 0000000000000000000000000000000000000000..a0d91cc05daf8ebeb17174007a1d875e65a00ae2
 --- /dev/null
 +++ b/profiles/sg0-pc/dialogue.lua
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,136 @@
 +-- Message window (Game.exe 0x45fca9: drawSprite with mask 0x44c0b0, texture slot 74 = MESWIN): the window
 +-- (0, 882) 1920 x 324 with the mask (0, 1212) below it, drawn at (0, 756).
 +root.Sprites["ADVBox"] = {
@@ -150,6 +150,7 @@ index 0000000000000000000000000000000000000000..2586964e2ffb168eafcad44321de00f7
 +};
 +
 +root.Dialogue = {
++    SystemMesMessageModeIdx = 8,
 +    TipsMessageModeIdx = 7,
 +
 +    REVMessageModeIdx = 9,

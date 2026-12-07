@@ -70,10 +70,10 @@ index 2a579ba8640968cc2400b1872ceb7f3755175f28..47ec4d26ad6398c8146783d47a26c7a3
      },
      ["Data"] = {
 diff --git a/src/game.cpp b/src/game.cpp
-index 21768717043d64fc481504bf6d2e8bdc179cc2cd..879f9cd8235fc4916a15b326fb778015ae302720 100644
+index 39a1773950f0980ebbc7c2a46a9839fd5bd9fe92..465dd0e410c23d3629e2228913a8f48fe890c4a3 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -365,6 +365,7 @@ void UpdateSystem(float dt) {
+@@ -372,6 +372,7 @@ void UpdateSystem(float dt) {
      Vm::Interface::UpdatePADInput();
      Vm::Interface::UpdatePADHoldInput(updateInterval);
      Vm::Interface::UpdateKBHoldInput(updateInterval);

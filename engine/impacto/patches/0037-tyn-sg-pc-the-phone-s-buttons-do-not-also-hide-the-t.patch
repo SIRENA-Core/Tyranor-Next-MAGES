@@ -17,10 +17,10 @@ TYN only.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/src/game.cpp b/src/game.cpp
-index 879f9cd8235fc4916a15b326fb778015ae302720..56aae049f99f2497a6d17419d82a164df4cf4093 100644
+index 465dd0e410c23d3629e2228913a8f48fe890c4a3..37155f35f748b7863e7ae02823a1c117745a236b 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -285,6 +285,7 @@ void UpdateGameState(float dt) {
+@@ -292,6 +292,7 @@ void UpdateGameState(float dt) {
  
    if ((ScrWork[SW_GAMESTATE] & 5) == 1 && !GetFlag(SF_SYSTEMMENUDISABLE) &&
        !GetFlag(SF_GAMEPAUSE) && !GetFlag(SF_SYSMENUDISABLE) &&

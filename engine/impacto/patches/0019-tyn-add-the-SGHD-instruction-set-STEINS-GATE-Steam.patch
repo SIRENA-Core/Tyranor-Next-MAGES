@@ -224,10 +224,10 @@ index 0000000000000000000000000000000000000000..78916c34fa58c2df04f842fe2ae5e39b
 +
 +}  // namespace Impacto
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index c522388cfe7b9ce2b956d3a959c74265f08f1fa7..d4f952b403f9c1fd2c083faee7230038f258b7ab 100644
+index ba502d15706f64f9cf0f3dc30c6cb5f331065967..918c49b982a323e780f784b47005e7e9d4a16719 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
-@@ -1027,7 +1027,8 @@ VmInstruction(InstMSinit) {
+@@ -1028,7 +1028,8 @@ VmInstruction(InstMSinit) {
          Profile::Vm::GameInstructionSet == InstructionSet::CHLCC) {
        memset(&FlagWork, 0, 500);
        memset(&ScrWork, 0, 24000);

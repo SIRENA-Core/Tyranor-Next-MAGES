@@ -17,10 +17,10 @@ Only TYN (SGHD instruction set). MuMu (Android 15, not a real device), Chinese d
 no longer starts a video (both channels 0xFFFF, no looping playback); the scene shows only the background and text.
 
 diff --git a/src/game.cpp b/src/game.cpp
-index 56aae049f99f2497a6d17419d82a164df4cf4093..e800d45d0dc0f7e671b958b847d7390f16a63c41 100644
+index 37155f35f748b7863e7ae02823a1c117745a236b..51fe2f47aea44a723320cdb0bd9c7a99e6a4a2c8 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -642,6 +642,12 @@ static void RenderMain() {
+@@ -649,6 +649,12 @@ static void RenderMain() {
          (ScrWork[SW_MOVIEPRI] == 3000 || ScrWork[SW_MOVIEPRI] == 4000)))) {
      Video::VideoRender(ScrWork[SW_MOVIEALPHA] / 256.0f);
    }
@@ -52,10 +52,10 @@ index fa3ff56300b4383057215bbc2792c93227e4c250..0ff646a10f608f3c5a0f194b3c02562f
      LoadScrWork();
    } else if (load == LoadProcess::Thread && ScrWork[SW_MAINTHDP] != 0) {
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index 859fd2cb3e6851ad56e8242dec7a05f17fc717d8..d474cc1d518af29325b2e292b64dad8581d3cc7a 100644
+index 68a1a3145d82c2e8ad61e4624039d6ec6e8022cd..e9cd2540667e20c741f1aed6364d2dcdc1dcad10 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
-@@ -1161,6 +1161,14 @@ VmInstruction(InstMSinit) {
+@@ -1162,6 +1162,14 @@ VmInstruction(InstMSinit) {
    ScrWork[SW_SEVOL + 1] = 100;
    ScrWork[SW_SEVOL + 2] = 100;
    ScrWork[SW_MOVIEALPHA] = 256;

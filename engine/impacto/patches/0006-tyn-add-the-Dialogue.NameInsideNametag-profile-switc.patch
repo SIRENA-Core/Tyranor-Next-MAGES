@@ -14,7 +14,7 @@ NamePos + MaxNameWidth, which is the full screen width in the PC release of
 Memories Off 6. Other profiles do not set it and keep the existing paths.
 
 diff --git a/src/profile/dialogue.cpp b/src/profile/dialogue.cpp
-index b381b9a94201f7c26562beb4fa82f524435fc8af..959fc9af6d55ee068834a51efaa2c787825c913a 100644
+index b375f142bd82f01ca341265fd8eac4a36f587d5a..542e6304e64f68aeabdabd1070902016d13ae128 100644
 --- a/src/profile/dialogue.cpp
 +++ b/src/profile/dialogue.cpp
 @@ -16,6 +16,7 @@ namespace Dialogue {
@@ -26,10 +26,10 @@ index b381b9a94201f7c26562beb4fa82f524435fc8af..959fc9af6d55ee068834a51efaa2c787
  
    switch (NametagCurrentType) {
 diff --git a/src/profile/dialogue.h b/src/profile/dialogue.h
-index 647ec809831e5fa53c10dec036ff4b6862779253..04b94a0987b89f045f851c9d46928bc5e281215c 100644
+index 41fff678fb12a2d5360a7b35d9bb8f26fa7cd8cc..ef39234fa37a3dedabc3db97a09b2024998503d6 100644
 --- a/src/profile/dialogue.h
 +++ b/src/profile/dialogue.h
-@@ -105,6 +105,9 @@ inline int PageCount;
+@@ -107,6 +107,9 @@ inline int PageCount;
  inline bool ColorTagIsUint8;
  
  inline bool OldNametagPositioning = false;
@@ -40,7 +40,7 @@ index 647ec809831e5fa53c10dec036ff4b6862779253..04b94a0987b89f045f851c9d46928bc5
  
  inline glm::vec2 NametagPosition{};
 diff --git a/src/text/textparser.cpp b/src/text/textparser.cpp
-index d7f29ff1cd68124bd3de1f749ca2c6d19af5cbb5..d57068bd8b773378d3943330f792928881d13010 100644
+index a9ddd70af3366a0e78739f30d99ffbb52e38c708..9ca1abf737a43b6dffcdbff5271ba3c989364901 100644
 --- a/src/text/textparser.cpp
 +++ b/src/text/textparser.cpp
 @@ -466,7 +466,17 @@ void TextParser::FinishName() {

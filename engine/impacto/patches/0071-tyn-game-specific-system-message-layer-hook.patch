@@ -6,10 +6,10 @@ Subject: [PATCH] tyn: game specific system message layer hook
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/src/game.cpp b/src/game.cpp
-index b296f70095dee05b154014fcfe97f851493cd17e..a15f2c7dfcec436bed221d14c068749c4a1c25c0 100644
+index 07a6e059c3716a8bd8aee48311ea4209635598d2..6bcd734c2db0d5bf35b3701d053512e406662e8f 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -777,6 +777,7 @@ void Render() {
+@@ -784,6 +784,7 @@ void Render() {
            for (auto const& [id, box] : UI::SysMesBox::MsgBoxes) {
              box->Render();
            }

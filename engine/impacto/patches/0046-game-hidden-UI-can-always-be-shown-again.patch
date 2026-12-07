@@ -10,10 +10,10 @@ waited for it forever.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/src/game.cpp b/src/game.cpp
-index e800d45d0dc0f7e671b958b847d7390f16a63c41..1952032d7877d610690ed8c4d709a1f5a89d05c8 100644
+index 51fe2f47aea44a723320cdb0bd9c7a99e6a4a2c8..cef3fe29a86257c390c56e9b43037ff6b452a0bd 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -287,8 +287,11 @@ void UpdateGameState(float dt) {
+@@ -294,8 +294,11 @@ void UpdateGameState(float dt) {
        !GetFlag(SF_GAMEPAUSE) && !GetFlag(SF_SYSMENUDISABLE) &&
        !UI::GameSpecific::SceneInputTaken() &&
        Vm::Interface::GetControlState(Vm::Interface::ControlType::Hide)) {

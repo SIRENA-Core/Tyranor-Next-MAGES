@@ -75,10 +75,10 @@ index 35f505dfbf72861879e0bd2eb85ecfe40b0b3409..d7b83cca60c02e75fbcd4d7dd92da29f
  
  void SaveThumbnailData() {
 diff --git a/src/game.cpp b/src/game.cpp
-index 6ffc519734f0857e8201e19cbad7f97ff965e67a..d5d15288c5df5800a23bef51a7acebf22efa4805 100644
+index ca7a5a6a3181433e4afc0e4aa6e8afe4819bad32..988428d648d07ea0fb4f8d856559db57dd4eddb9 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -666,7 +666,9 @@ static void RenderMain() {
+@@ -673,7 +673,9 @@ static void RenderMain() {
    }
    // STEINS;GATE: priority 10000 puts the movie over everything, the HUD and the text included (original 0x44f840)
    if ((+Profile::Game::GameFeatures & +GameFeature::Video) && Profile::Game::UseMoviePriority &&
@@ -340,7 +340,7 @@ index 0000000000000000000000000000000000000000..4b80c35bc9639e538ddee10a9e298219
 +
 +}  // namespace Impacto
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index d474cc1d518af29325b2e292b64dad8581d3cc7a..0b3bef548d28fc4c638e485e09bf918c3c5c6fb2 100644
+index e9cd2540667e20c741f1aed6364d2dcdc1dcad10..8e1fbf644af392fc53cd28d2c7bafce50aa0d0ec 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
 @@ -706,6 +706,7 @@ VmInstruction(InstSystemMes) {
@@ -351,7 +351,7 @@ index d474cc1d518af29325b2e292b64dad8581d3cc7a..0b3bef548d28fc4c638e485e09bf918c
      case InstructionSet::LCCSwitch:
        PopUint8(id);
        sysMesId = id;
-@@ -1037,7 +1038,8 @@ VmInstruction(InstMSinit) {
+@@ -1038,7 +1039,8 @@ VmInstruction(InstMSinit) {
        memset(&FlagWork, 0, 500);
        memset(&ScrWork, 0, 24000);
      } else if (Profile::Vm::GameInstructionSet == InstructionSet::CC ||
@@ -361,7 +361,7 @@ index d474cc1d518af29325b2e292b64dad8581d3cc7a..0b3bef548d28fc4c638e485e09bf918c
        memset(&FlagWork, 0, 1000);
        memset(&ScrWork, 0, 32000);
      } else if (Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch) {
-@@ -1161,7 +1163,8 @@ VmInstruction(InstMSinit) {
+@@ -1162,7 +1164,8 @@ VmInstruction(InstMSinit) {
    ScrWork[SW_SEVOL + 1] = 100;
    ScrWork[SW_SEVOL + 2] = 100;
    ScrWork[SW_MOVIEALPHA] = 256;

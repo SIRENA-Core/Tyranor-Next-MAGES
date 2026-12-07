@@ -19,7 +19,7 @@ measured S;G ones where they are needed to see the game:
 Verified on MuMu (Android 15): logos, title, menu, START, the opening scene with its dialogue text.
 
 diff --git a/profiles/sg-pc/dialogue.lua b/profiles/sg-pc/dialogue.lua
-index 3ccc9b7a6f71574d10a5a3f2cbe35bfde4c6a9a0..2932d3a810357e9f436ad18872b9241660e991b0 100644
+index 4f286c2502984775f2e8d739c6ec5eb207579333..1a8c225c52ff57be7dce3c69fb9ee21ba5f7ed4a 100644
 --- a/profiles/sg-pc/dialogue.lua
 +++ b/profiles/sg-pc/dialogue.lua
 @@ -1,16 +1,16 @@
@@ -44,7 +44,7 @@ index 3ccc9b7a6f71574d10a5a3f2cbe35bfde4c6a9a0..2932d3a810357e9f436ad18872b92416
  };
  
  root.Dialogue = {
-@@ -24,7 +24,7 @@ root.Dialogue = {
+@@ -25,7 +25,7 @@ root.Dialogue = {
      ADVBoxSprite = "ADVBox",
      ADVBoxMask = "ADVBoxMask",
      ADVBoxEffectDuration = 10,
@@ -53,7 +53,7 @@ index 3ccc9b7a6f71574d10a5a3f2cbe35bfde4c6a9a0..2932d3a810357e9f436ad18872b92416
      FadeOutDuration = 0.33,
      FadeInDuration = 0.33,
      TextFadeInDuration = 0.33,
-@@ -138,13 +138,8 @@ local nametagLabelHeight = 40;
+@@ -139,13 +139,8 @@ local nametagLabelHeight = 40;
  
  for i = 1, 80 do
      root.Sprites["NametagMainSprite" .. i] = {
@@ -69,7 +69,7 @@ index 3ccc9b7a6f71574d10a5a3f2cbe35bfde4c6a9a0..2932d3a810357e9f436ad18872b92416
      };
      root.Dialogue.NametagMainSprites[#root.Dialogue.NametagMainSprites + 1] = "NametagMainSprite" .. i;
  
-@@ -156,13 +151,8 @@ for i = 1, 80 do
+@@ -157,13 +152,8 @@ for i = 1, 80 do
      end
  
      root.Sprites["NametagLabelSprite" .. i] = {

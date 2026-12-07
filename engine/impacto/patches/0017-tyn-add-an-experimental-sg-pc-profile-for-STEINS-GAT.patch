@@ -83,10 +83,10 @@ index 0000000000000000000000000000000000000000..f0d1c2adea059ba415ca3739d6db9f3a
 \ No newline at end of file
 diff --git a/profiles/sg-pc/dialogue.lua b/profiles/sg-pc/dialogue.lua
 new file mode 100644
-index 0000000000000000000000000000000000000000..3ccc9b7a6f71574d10a5a3f2cbe35bfde4c6a9a0
+index 0000000000000000000000000000000000000000..4f286c2502984775f2e8d739c6ec5eb207579333
 --- /dev/null
 +++ b/profiles/sg-pc/dialogue.lua
-@@ -0,0 +1,175 @@
+@@ -0,0 +1,176 @@
 +root.Sprites["ADVBox"] = {
 +    Sheet = "MesBox",
 +    Bounds = { X = 0, Y = 1, Width = 1920, Height = 298 }
@@ -103,6 +103,7 @@ index 0000000000000000000000000000000000000000..3ccc9b7a6f71574d10a5a3f2cbe35bfd
 +};
 +
 +root.Dialogue = {
++    SystemMesMessageModeIdx = 8,
 +    TipsMessageModeIdx = 7,
 +
 +    REVMessageModeIdx = 9,

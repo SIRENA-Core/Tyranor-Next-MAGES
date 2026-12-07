@@ -135,10 +135,10 @@ index 9b22689c86bd0fecd8e6d28187ab35a47ad2510f..242c56a68df52af8ac5ec10786afcd78
      std::copy(s.Game.begin(), s.Game.end(), SGHD::Phone::SaveData());
      SGHD::Phone::AfterLoad();
 diff --git a/src/game.cpp b/src/game.cpp
-index d5d15288c5df5800a23bef51a7acebf22efa4805..73e0666c1d32f9311e5b37094836c1dedd9fda9e 100644
+index 988428d648d07ea0fb4f8d856559db57dd4eddb9..c256a9dd978d7fd6539ae6a70f195280a8397258 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -724,6 +724,8 @@ void Render() {
+@@ -731,6 +731,8 @@ void Render() {
            }
  
            KeyWaitIcon->Render({0.0f, 0.0f}, glm::vec4(1.0f));
@@ -7441,7 +7441,7 @@ index 4b80c35bc9639e538ddee10a9e29821987cc7d79..d5a50da45f0eb765da72cfb6539b618a
  inline void InstSg0Group1038(Sc3VmThread* thread, float dt) {
    static constexpr SghdDetail::SubShape Shapes[] = {{0x00, "h"}};
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index 0b3bef548d28fc4c638e485e09bf918c3c5c6fb2..69cdbf785044642495384217767d9bf746ec058f 100644
+index 8e1fbf644af392fc53cd28d2c7bafce50aa0d0ec..ea49b3418f85826dbe7ba3963df488da511e10e8 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
 @@ -26,6 +26,7 @@
@@ -7452,7 +7452,7 @@ index 0b3bef548d28fc4c638e485e09bf918c3c5c6fb2..69cdbf785044642495384217767d9bf7
  #include "../voicetable.h"
  #include "../text/dialoguepage.h"
  
-@@ -1134,6 +1135,7 @@ VmInstruction(InstMSinit) {
+@@ -1135,6 +1136,7 @@ VmInstruction(InstMSinit) {
        std::fill(ScrWork.begin() + 4347, ScrWork.begin() + 7300, 0);
      }
      if (Profile::Vm::GameInstructionSet == InstructionSet::SGHD) SGHD::Phone::Reset();

@@ -43,7 +43,7 @@ index ebd853c2c265393a694d829551c62a67a1b5318a..df7ffc777196bc38366ebf92857d79bb
          Path = { Mount = "system", Id = 16 },
          DesignWidth = 3072,
 diff --git a/src/game.cpp b/src/game.cpp
-index af16b10a8a7a2cfaeeb27bdb157478dc3105f3e2..3f4ce6b3f7e36de886cacfbedcd2e869f2a2545f 100644
+index d35ec79286e08361c86e4e9e63f87c2677636aa4..eda6602f841078f15218a6965599eab18c1e9ebe 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,3 +1,4 @@
@@ -51,7 +51,7 @@ index af16b10a8a7a2cfaeeb27bdb157478dc3105f3e2..3f4ce6b3f7e36de886cacfbedcd2e869
  #include "game.h"
  
  #include "text/dialoguepage.h"
-@@ -776,6 +777,11 @@ void Render() {
+@@ -783,6 +784,11 @@ void Render() {
        }
      }
    }

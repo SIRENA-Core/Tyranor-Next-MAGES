@@ -2,7 +2,7 @@
   "version": 1,
   "impacto": {
     "url": "https://github.com/CommitteeOfZero/impacto.git",
-    "revision": "ad202045b2b20cbd4ab1b3ad504a68959f2d6b5a"
+    "revision": "a4288b61cea6ecdd2ecd83d5124c9a25659167fc"
   },
   "patches": {
     "directory": "patches",
@@ -13,7 +13,7 @@
       },
       {
         "file": "0002-tyn-derive-MSB-vs-script-string-buffers-from-the-buf.patch",
-        "sha256": "ff69a6d201dddc3521c4e564670e7001767a61adb1f3253445d8509758a8d2b3"
+        "sha256": "4dbf283bcc76af81298f0931f95358ec8dddb551a681d61801bf20f7149ede80"
       },
       {
         "file": "0003-tyn-recover-from-opcodes-whose-group-has-no-table-fo.patch",
@@ -29,15 +29,15 @@
       },
       {
         "file": "0006-tyn-add-the-Dialogue.NameInsideNametag-profile-switc.patch",
-        "sha256": "e4b9ee030ce455f84493f91fb19f751c7af45dfce9897132aa5fee798027b906"
+        "sha256": "487149ccc781bfeed1983228793e22c6c9a19f6d6cd38a6f17caf7d83316f4f2"
       },
       {
         "file": "0007-tyn-add-the-MO6TWPC-instruction-set.patch",
-        "sha256": "1b04fd8319d3240274246123a4185b600d9ee6c5f3349ba63179092d278e4b76"
+        "sha256": "68e9531c283c89af5d239d2c81407ba72d1d744541ebc9996835ba226112f13e"
       },
       {
         "file": "0008-tyn-SystemMes-layout-for-MO6TWPC-no-unk02-modes-0x0C.patch",
-        "sha256": "e43ec942a1d1350ac4c042eb917aaa7dbbff194283cb6737f87faddb85fc053d"
+        "sha256": "e2a256d477d0ef74415a04a5c27f6d15909bbc28e44cf780cb663b3c0d37af16"
       },
       {
         "file": "0009-tyn-map-the-PC-title-mode-numbering-in-the-MO8-title.patch",
@@ -45,15 +45,15 @@
       },
       {
         "file": "0010-tyn-add-the-mo6tw-pc-mo6tw-pc-zhs-and-mo6tw-pc-zht-p.patch",
-        "sha256": "e775ad03e7911b9e3e8b55d857c92be5f8b266eaac51bba4a83e4c3d40663174"
+        "sha256": "5af52a42ed00e6cac5adcd2a74de2da8401e0dc1474812e4bf46a4d4b2d38659"
       },
       {
         "file": "0011-tyn-run-save-file-tasks-one-at-a-time-and-snapshot-w.patch",
-        "sha256": "b7c52f83282cd1be1690f11f5a8ff6b385ac32cb3fe5feef4745ea9609bc575c"
+        "sha256": "5e87c6819b05475b29be6bf4261a4bdd4ad475adb97fc3bc51cf70142365df72"
       },
       {
         "file": "0012-tyn-add-the-MO6TWPC-save-system-and-save-menu.patch",
-        "sha256": "fe16e6386d2a8d4ce768e267b8bce6f3e7654eeb2fe72b1b4f61eb47286d4d52"
+        "sha256": "5b0990486d42f0d2019463112b3bbe865b9beb84c1a19928c4aec27e54e0d000"
       },
       {
         "file": "0013-tyn-use-the-MO6TWPC-save-system-and-save-menu-in-the.patch",
@@ -73,7 +73,7 @@
       },
       {
         "file": "0017-tyn-add-an-experimental-sg-pc-profile-for-STEINS-GAT.patch",
-        "sha256": "d0681bda1b79c2169015b12a1b8b98eb6e83cadcda64ca795ebf0d1dea6b9d32"
+        "sha256": "e1b63f4ec2e74b0f92339a91bc16a2e39f59999df2706e3ae4832fc8fd9521a6"
       },
       {
         "file": "0018-tyn-make-the-DDS-loader-state-thread-local.patch",
@@ -81,11 +81,11 @@
       },
       {
         "file": "0019-tyn-add-the-SGHD-instruction-set-STEINS-GATE-Steam.patch",
-        "sha256": "e20825f6c5c3d640c950d33c5bf63a6eaf0388b3ad875e6e919c6aba6c8350ec"
+        "sha256": "43a78ad59403bcecea7e8c86bdc04a9e32a69318b962fd0cfcad4f623359f618"
       },
       {
         "file": "0020-tyn-calibrate-the-sg-pc-profile-for-STEINS-GATE-Stea.patch",
-        "sha256": "f51011e2ea00df6a5a33a40b6478ef0cd4873a17fc59dce691d7321085eca781"
+        "sha256": "93f45c84711cfe60b5aa6dbacee7e6483b9d694c3e711b48a199d9f1d6d52b9a"
       },
       {
         "file": "0021-tyn-show-the-backlog-and-fix-the-font-metrics-in-the.patch",
@@ -125,7 +125,7 @@
       },
       {
         "file": "0030-tyn-sg-pc-message-box-from-the-original-Game.exe-Sys.patch",
-        "sha256": "a4e92fa7e96ddaac12fa384d00304c8d26a3fc1cfae660208b83810b66a36cc4"
+        "sha256": "00a938b848edccc67a3896aef5ed90545f814625387868ffd8faa8a7a2312928"
       },
       {
         "file": "0031-tyn-show-the-overlay-hint-and-update-toasts-only-for.patch",
@@ -137,7 +137,7 @@
       },
       {
         "file": "0033-tyn-sg-pc-phone-logic-from-the-original-Game.exe-10-.patch",
-        "sha256": "b17cf6f0351f710433b895b1accc1b1985efc52b9fe7b5e02721d462fed00bf8"
+        "sha256": "e284dddf19c142fd3e8e1311e9ba4aec4e6495d3a8fe8cea0cac5dd2544787bd"
       },
       {
         "file": "0034-tyn-sg-pc-phone-screens-from-the-original-Game.exe-0.patch",
@@ -149,11 +149,11 @@
       },
       {
         "file": "0036-tyn-sg-pc-phone-indicator-opening-the-phone-by-mouse.patch",
-        "sha256": "3cd9f13bdc05d65b3f1c68bbc36d1b1658be49426f21455ca6e0404638e34848"
+        "sha256": "232d72392dac661b869b0bb4c2dd2a9cd5085b450ade7fb5847e818b0d1fef41"
       },
       {
         "file": "0037-tyn-sg-pc-the-phone-s-buttons-do-not-also-hide-the-t.patch",
-        "sha256": "d3d76e81e788846ed419e0f4e0f2466f32b870b0721e8d611f2c446b449ffb0e"
+        "sha256": "4d4f409c52fb477765d6729236927e101526af42109368c3deb3ee1d79961f2f"
       },
       {
         "file": "0038-tyn-sg-pc-movies-USRDIR-movie-1920x1080-folder-mount.patch",
@@ -169,7 +169,7 @@
       },
       {
         "file": "0041-tyn-sg-pc-no-stray-movie-after-loading-a-save-priori.patch",
-        "sha256": "0454ce214cea9f64f0f75fe4435b5d970e8917abd661d157002f03dfab27df8f"
+        "sha256": "c53c59cf1ebad6dcc4ba3f8dee187a47ab444e7c33bb18352a21f96fb6e7a734"
       },
       {
         "file": "0042-tyn-sg-pc-phone-trigger-the-underlined-words-of-an-a.patch",
@@ -189,7 +189,7 @@
       },
       {
         "file": "0046-game-hidden-UI-can-always-be-shown-again.patch",
-        "sha256": "0a19d91ed3d2872b449146b31f13991d5b6d2e2e774017fba124b0200de1e9f5"
+        "sha256": "42790b688a9c6357ecc392f10775ae957b1333124bdb9096a06b8c43cc6bc1a4"
       },
       {
         "file": "0047-profile-a-sheet-can-probe-cells-for-centred-ink-font.patch",
@@ -197,15 +197,15 @@
       },
       {
         "file": "0048-profile-screen-fill-count-spacing-and-second-layer-s.patch",
-        "sha256": "792d1f710a3c03226a9cf1196dca30c4b6133dc05fdcbe1e11d2138aff55d5ca"
+        "sha256": "abd67671c304549c65b2ea2d27ace3e501aa4b71ba889162dd2f74a6b88e4e2a"
       },
       {
         "file": "0049-tyn-sg-pc-MOVIE-LIBRARY-10-20-0x436480-0x436540-0x43.patch",
-        "sha256": "203c1df326b51aaba8b55d0d5f467dcb56740bf12826e642f8ba63038d6ae382"
+        "sha256": "ff829dd2e3ea7a202ef8ba78a4d5a5e773855e173f89285aa828a19f6bdc01b6"
       },
       {
         "file": "0050-tyn-sg-pc-CG-LIBRARY-SOUND-LIBRARY-and-CLEAR-LIST-po.patch",
-        "sha256": "ff2c6e6d320e7f6039a1d70b8ef1f2144d5fbc1d98bcc42ff0aeb7cd42226695"
+        "sha256": "b284db2ff7e64e9b771c0124c6dbe06b19fa016e7471034760ca8130f4c2aaed"
       },
       {
         "file": "0051-tyn-built-in-Bink-2-decoding-libbink2-behind-FFmpegP.patch",
@@ -217,7 +217,7 @@
       },
       {
         "file": "0053-tyn-debug-mode-for-porting-speed-pause-rewind-saved-.patch",
-        "sha256": "274ae18b35cf9b2f7e0abdd2dc9c4c99afae4f2341172f3beaacd31bb0ba3dfb"
+        "sha256": "08d16d2f835121620cbff0440d7978262c27988e228341d0e6070c06783cc057"
       },
       {
         "file": "0054-tyn-debug-mode-create-the-save-folder-skipped-movies.patch",
@@ -229,7 +229,7 @@
       },
       {
         "file": "0056-tyn-centred-FixedPos-names-on-half-the-name-width-Ce.patch",
-        "sha256": "6618fe0696a83a5ae56c81f11f325197f009c10418ae3e7fb084105eb4b09cc0"
+        "sha256": "f324681caacae15942b6d2665f6c276d9d2d31fd43213fc8a48e3a32be177ebb"
       },
       {
         "file": "0057-tyn-SGHD-title-menu-options-for-STEINS-GATE-0.patch",
@@ -237,15 +237,15 @@
       },
       {
         "file": "0058-tyn-STEINS-GATE-0-instruction-set-InstructionSet-SG0.patch",
-        "sha256": "27ee5891d3e994b7c5aa4a2593bbcd97e68d34ddd5696111ef4f60faf26c9387"
+        "sha256": "683d1351ee3cfe8012ab9d449b28d07aaa47ecf527db579475df4dab0a1ee875"
       },
       {
         "file": "0059-tyn-add-the-sg0-pc-profile-STEINS-GATE-0-Steam-hidde.patch",
-        "sha256": "c648132219ec92996740330eb4f83d2f7fe0d60b84d64dcb7ce2a805be9bd64f"
+        "sha256": "33fb942b9b5eaee4684dfef3952d379650265d0cd9a502d9c605b5a4131cf8b2"
       },
       {
         "file": "0060-tyn-STEINS-GATE-0-phone-and-RINE-SG0-Phone.patch",
-        "sha256": "295ab34d9e78fdc0669a2fe16c884b50d43e78bb22e210f6ad4b89f094c09620"
+        "sha256": "5090d8f2188b2fad40d1c4650942d4245f5516051aca47df7a405387dea2c774"
       },
       {
         "file": "0061-tyn-debug-mode-commands-from-debug-cmd.txt.patch",
@@ -261,7 +261,7 @@
       },
       {
         "file": "0064-tyn-STEINS-GATE-0-system-menu-and-save-load-screen.patch",
-        "sha256": "b399a223be388aa820d8388ca7592907a8512073558abee4a902fa946e0b1e27"
+        "sha256": "c6bcc3c1417507f4b037664be9cd9705916387b011f279bdce4ecca012cfb9ca"
       },
       {
         "file": "0065-tyn-STEINS-GATE-0-CONFIG-screen.patch",
@@ -269,7 +269,7 @@
       },
       {
         "file": "0066-tyn-backlog-IsEmpty-optional-CC-backlog-mask-system-.patch",
-        "sha256": "d760e0a53f91852e2f4d368eedc9666cd6ec0761baf85ec548dde3407ec1779d"
+        "sha256": "bae3f72526373dec5f32cbb093fdcdf4b1da98e8e573554d7a937455bb468ce0"
       },
       {
         "file": "0067-tyn-STEINS-GATE-0-backlog-screen.patch",
@@ -289,7 +289,7 @@
       },
       {
         "file": "0071-tyn-game-specific-system-message-layer-hook.patch",
-        "sha256": "621cbc6963443a45a4185bb7cee7ced309b91948d442c7a401cdea657be554e6"
+        "sha256": "9a806911a6deb8ca75c84973b8ee28b4c698b5776d3c4125445cf74005181b77"
       },
       {
         "file": "0072-tyn-STEINS-GATE-0-system-message-box.patch",

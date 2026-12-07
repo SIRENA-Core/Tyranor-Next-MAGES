@@ -70,30 +70,6 @@ index 8f85c70ef3dc57f400315d43b202ae96e5e684be..7f679596c0e14dfc81ca22ce71dabddf
    HoursTextWidth =
        TextGetPlainLineWidth(&dummy, *Profile::Dialogue::DialogueFont, FontSize);
    HoursText = new Label(
-diff --git a/src/games/mo6tw/sysmesbox.cpp b/src/games/mo6tw/sysmesbox.cpp
-index 3bba0b9965a3cf75aa6597b19338da09a10191ac..13e22fcebb29ab1ffcada4e7ff948f00b021accb 100644
---- a/src/games/mo6tw/sysmesbox.cpp
-+++ b/src/games/mo6tw/sysmesbox.cpp
-@@ -172,8 +172,7 @@ void SysMesBox::Init() {
- 
- void SysMesBox::AddMessage(Vm::BufferOffsetContext ctx) {
-   Impacto::Vm::Sc3VmThread dummy;
--  dummy.IpOffset = ctx.IpOffset;
--  dummy.ScriptBufferId = ctx.BufferId;
-+  dummy.SetStringIp(ctx);
-   Messages[MessageCount] =
-       TextLayoutPlainLine(&dummy, 255, *Profile::Dialogue::DialogueFont,
-                           TextFontSize, Profile::Dialogue::ColorTable[0], 1.0f,
-@@ -184,8 +183,7 @@ void SysMesBox::AddMessage(Vm::BufferOffsetContext ctx) {
- 
- void SysMesBox::AddChoice(Vm::BufferOffsetContext ctx) {
-   Impacto::Vm::Sc3VmThread dummy;
--  dummy.IpOffset = ctx.IpOffset;
--  dummy.ScriptBufferId = ctx.BufferId;
-+  dummy.SetStringIp(ctx);
-   Choices[ChoiceCount] =
-       TextLayoutPlainLine(&dummy, 255, *Profile::Dialogue::DialogueFont,
-                           TextFontSize, Profile::Dialogue::ColorTable[0], 1.0f,
 diff --git a/src/games/mo6tw/tipsmenu.cpp b/src/games/mo6tw/tipsmenu.cpp
 index 6f25011eb649bd702582dade4285952c6e9d0b8f..4bf2a111aaea508752ee93e0a3e74d553875587f 100644
 --- a/src/games/mo6tw/tipsmenu.cpp
@@ -245,10 +221,10 @@ index 5585e5a872349afb6f23cc36973f8133c57ff277..cabef04ab30ff3e0361d528adecd9e02
                                         .IpOffset = line});
      } break;
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index 48d2b3f24ab2ee1aed7aeedd34e3f510ce60007e..65b04038330598f78d3415ac6964fe39e84a7e96 100644
+index 190871648918d91162a1ab243aaaeef70a8c1681..1a0a06e6f215f0016adf9b2fa7c25284e9c4a11a 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
-@@ -772,11 +772,11 @@ VmInstruction(InstSystemMes) {
+@@ -773,11 +773,11 @@ VmInstruction(InstSystemMes) {
        UI::SysMesBox* box = activeBox();
        if (!box) break;
        if (type == 3) {

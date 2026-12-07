@@ -282,10 +282,10 @@ index 90c5f5560437280c50bfa1b8747f52d59f023290..0419818ae1648b0898e10175282da053
  
  root.Sprites = {};
 diff --git a/src/game.cpp b/src/game.cpp
-index 73e0666c1d32f9311e5b37094836c1dedd9fda9e..52059a7b33b40aea139da5be34340f3122f840ff 100644
+index c256a9dd978d7fd6539ae6a70f195280a8397258..1e50e388b772b99449c7298183eb9796ce265277 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -795,6 +795,10 @@ void Render() {
+@@ -802,6 +802,10 @@ void Render() {
        for (auto const& menu : UI::Menus[DrawComponents[i]]) {
          menu->Render();
        }

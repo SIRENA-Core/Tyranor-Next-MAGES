@@ -67,10 +67,10 @@ index 70f734d470439f0702c6f8e5aa15749ba97e5df5..979fab5f962d6400e24a4890103679c0
          1.3f, 1.0f, 0.6f, 0.4f, 0.13f, 0.8f, 0.7f,
      };
 diff --git a/src/game.cpp b/src/game.cpp
-index 3ab57e48116e4a2fe28c777b00e88e0a70cc6221..13a3ef9ac31cde167c7ea2ea1e28fc951cd82561 100644
+index 29c464a41d61fc2d8384ce5c1df3f622a4f9172a..78192db42fa078de78373e9448ce7ffa62067f2d 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -634,7 +634,8 @@ static void RenderMain() {
+@@ -641,7 +641,8 @@ static void RenderMain() {
    // actually have 4000 layers
    if ((+Profile::Game::GameFeatures & +GameFeature::Video) &&
        (!Profile::Game::UseMoviePriority ||

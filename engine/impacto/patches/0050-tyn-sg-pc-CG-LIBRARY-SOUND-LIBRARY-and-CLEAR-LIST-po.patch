@@ -67,7 +67,7 @@ index df7ffc777196bc38366ebf92857d79bb94ddf03d..13f07e604eb5e8aba85b3f92a3f90a57
          Path = { Mount = "system", Id = 13 },
          DesignWidth = 3072,
 diff --git a/src/game.cpp b/src/game.cpp
-index 3f4ce6b3f7e36de886cacfbedcd2e869f2a2545f..b9b6f1f3330e898499c5e397c1bebe508660e6e2 100644
+index eda6602f841078f15218a6965599eab18c1e9ebe..b652147922886c7d071d974dba996e9f61c7c8d3 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,4 +1,7 @@
@@ -78,7 +78,7 @@ index 3f4ce6b3f7e36de886cacfbedcd2e869f2a2545f..b9b6f1f3330e898499c5e397c1bebe50
  #include "game.h"
  
  #include "text/dialoguepage.h"
-@@ -781,6 +784,9 @@ void Render() {
+@@ -788,6 +791,9 @@ void Render() {
    // original (0x43cca0), over the title menu
    if (Profile::GameSpecific::GameSpecificType == UI::GameSpecificType::SGHD) {
      SGHD::MovieLibrary::Render();

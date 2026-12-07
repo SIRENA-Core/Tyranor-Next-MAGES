@@ -71,7 +71,7 @@ index 8bfa04580a9522784eb44fa56f7e659173fda868..35f505dfbf72861879e0bd2eb85ecfe4
  
  std::optional<uint8_t> GetQuickSaveOpenSlot() {
 diff --git a/src/debugmenu.cpp b/src/debugmenu.cpp
-index 16619311cdb53e3e051aa6f8c46a6536223c30ad..c165d3f6e9491c439e72ad5fc5b76bc02d28fda9 100644
+index 108652756e0cf1adcc3caf542831b1632f54a18b..a224bbe4ed3b484d326b719c01b61785b8915911 100644
 --- a/src/debugmenu.cpp
 +++ b/src/debugmenu.cpp
 @@ -1,3 +1,4 @@
@@ -859,7 +859,7 @@ index 0000000000000000000000000000000000000000..07bd389c0c1e516dbfa28802adcf5425
 +}  // namespace DebugTools
 +}  // namespace Impacto
 diff --git a/src/game.cpp b/src/game.cpp
-index b9b6f1f3330e898499c5e397c1bebe508660e6e2..6ffc519734f0857e8201e19cbad7f97ff965e67a 100644
+index b652147922886c7d071d974dba996e9f61c7c8d3..ca7a5a6a3181433e4afc0e4aa6e8afe4819bad32 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,3 +1,4 @@
@@ -867,7 +867,7 @@ index b9b6f1f3330e898499c5e397c1bebe508660e6e2..6ffc519734f0857e8201e19cbad7f97f
  #include "games/sghd/movielibrary.h"
  #include "games/sghd/clearlist.h"
  #include "games/sghd/soundlibrary.h"
-@@ -330,6 +331,7 @@ void UpdateSystem(float dt) {
+@@ -337,6 +338,7 @@ void UpdateSystem(float dt) {
    }
  
    while (SDL_PollEvent(&e)) {
@@ -875,7 +875,7 @@ index b9b6f1f3330e898499c5e397c1bebe508660e6e2..6ffc519734f0857e8201e19cbad7f97f
      if (e.type == SDL_EVENT_QUIT) {
        if (Profile::Patch::HasScriptedExitLogic) {
          Input::KeyboardButtonWentDown[SDL_SCANCODE_ESCAPE] = true;
-@@ -369,11 +371,19 @@ void UpdateSystem(float dt) {
+@@ -376,11 +378,19 @@ void UpdateSystem(float dt) {
  
      WorkQueue::HandleEvent(&e);
    }
@@ -900,7 +900,7 @@ index b9b6f1f3330e898499c5e397c1bebe508660e6e2..6ffc519734f0857e8201e19cbad7f97f
      UpdateGameState(updateInterval);
  
      for (DrawComponentType value :
-@@ -409,7 +419,9 @@ void UpdateSystem(float dt) {
+@@ -416,7 +426,9 @@ void UpdateSystem(float dt) {
        }
      }
  
@@ -910,7 +910,7 @@ index b9b6f1f3330e898499c5e397c1bebe508660e6e2..6ffc519734f0857e8201e19cbad7f97f
    }
    UpdateSecondCounter -= updateInterval;
  }
-@@ -455,7 +467,7 @@ void Update(float dt) {
+@@ -462,7 +474,7 @@ void Update(float dt) {
    }
  
    if (+Profile::Game::GameFeatures & +GameFeature::Renderer2D) {
@@ -919,7 +919,7 @@ index b9b6f1f3330e898499c5e397c1bebe508660e6e2..6ffc519734f0857e8201e19cbad7f97f
      KeyWaitIcon->Update(dt);
      AutoIconDisplay::Update(dt);
      SkipIconDisplay::Update(dt);
-@@ -677,8 +689,9 @@ void Render() {
+@@ -684,8 +696,9 @@ void Render() {
    Renderer->BeginFrame2D();
  
  #ifndef IMPACTO_DISABLE_IMGUI

@@ -132,10 +132,10 @@ index 0000000000000000000000000000000000000000..8f0fc2c46580e0df6a4e0f8e7497b382
 +end
 diff --git a/profiles/mo6tw-pc/dialogue.lua b/profiles/mo6tw-pc/dialogue.lua
 new file mode 100644
-index 0000000000000000000000000000000000000000..4157b13014a1067d86437245b582d7d76c47d9cf
+index 0000000000000000000000000000000000000000..eac2b23b27ed78f43ee88a6072918d8f06dc14e7
 --- /dev/null
 +++ b/profiles/mo6tw-pc/dialogue.lua
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,133 @@
 +-- Generated from profiles/mo6tw/dialogue.lua by tools/impacto/mo6tw-pc/gen_hud.py in yuukana1/Tyranor-Next-Impacto: coordinates x1.5
 +-- (PC system.cpk data01 is the PS3 Data sheet scaled by exactly 1.5).
 +root.Sprites["ADVBox"] = {
@@ -164,6 +164,14 @@ index 0000000000000000000000000000000000000000..4157b13014a1067d86437245b582d7d7
 +};
 +
 +root.Dialogue = {
++    SystemMesMessageModeIdx = 8,
++    TextModesInfo = {
++        ["8"] = {
++            -- Preserve the PC box's 48 px text and 51 px line height.
++            TextGlyphSize = { X = 48, Y = 48 },
++            LineSpacing = 3,
++        },
++    },
 +    TipsMessageModeIdx = 7,
 +    TipsColorIndex = 0,
 +    REVMessageModeIdx = 9,
@@ -1799,10 +1807,10 @@ index 0000000000000000000000000000000000000000..9ef466d5cc38a71e996b6c8801445c89
 +};
 diff --git a/profiles/mo6tw-pc/hud/sysmesboxdisplay.lua b/profiles/mo6tw-pc/hud/sysmesboxdisplay.lua
 new file mode 100644
-index 0000000000000000000000000000000000000000..c4f20b3255cf62495481e20058d3935041179c2a
+index 0000000000000000000000000000000000000000..273525c907dbd22394f16969442d7ea4ce618fa2
 --- /dev/null
 +++ b/profiles/mo6tw-pc/hud/sysmesboxdisplay.lua
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,76 @@
 +-- Generated from profiles/mo6tw/hud/sysmesboxdisplay.lua by tools/impacto/mo6tw-pc/gen_hud.py in yuukana1/Tyranor-Next-Impacto: coordinates x1.5
 +-- (PC system.cpk data01 is the PS3 Data sheet scaled by exactly 1.5).
 +local sheet = "Data";
@@ -1819,11 +1827,8 @@ index 0000000000000000000000000000000000000000..c4f20b3255cf62495481e20058d39350
 +    BoxMiddleRemainBase = 231,
 +    BoxRightBaseX = 555,
 +    BoxRightRemainPad = 72,
-+    TextFontSize = 48,
 +    TextMiddleY = 354,
 +    TextX = 960,
-+    TextLineHeight = 51,
-+    TextMarginY = 21,
 +    ChoicePadding = 60,
 +    ChoiceY = 548,
 +    ChoiceXBase = 1020,
