@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.8（versionCode 15）
+
+- 同步上游 Impacto 到 `a4288b61`（master），在 1.0.0 的 `ad202045` 基础上合入 18 个上游提交，保留全部 84 个宿主补丁。上游重写了系统消息框与文本解析，补丁 0002 去掉已由上游吸收的 MO6TW 字符串缓冲区改动；0030 适配新的 `SysMesBox` 基类、全局消息框和文本分页，保留 S;G 原版的布局、选项与 `SW_SYSSEL` 行为。
+- 按上游新增的 `SystemMesMessageModeIdx` 为 `mo6tw-pc`、`sg-pc`、`sg0-pc` 补齐 profile；MO6TW PC 三个变体继续使用 48 px 字号和 51 px 行高。Profile 快照只涉及系统消息配置，已逐项核对并更新。
+- 验证：`apply-patches.py` 在干净的上游检出上重放 84 个补丁，`verify-upstream.py --patched` 与 `--series-only` 通过；`test-patch-series.py`、`test-profiles.py --source`、宿主清单、源完整性和构建预检通过。正式候选在 WSL Ubuntu 24.04 上用 NDK `27.3.13750724`、CMake `3.31.1` 构建，`libimpacto.so` 的 build ID 为 `1d939316c3ddee4f4cf10859557c7954baba6d2d`；Gradle 的 37 个单元测试和 `:app:assembleRelease` 通过，APK 为 `0.4.8`（versionCode 15），`assets/tyn/profiles.json` 与仓库文件逐字节相同，包内库的 build ID 与候选库一致且已剥离调试段。
+- 设备回归：MuMu 模拟器（Android 15，**不是真机**），`sg-pc`（Steam 版数据＋中文脚本）验证标题、进入游戏、对话与手机画面、右键系统菜单、SAVE 写入 No.01（缩略图、时间、日期）、LOAD 确认框（新的 SGHD 系统消息框）以及读档回到同一句。`mo6tw-pc`（PC 版数据）只验证到标题：开场视频在该模拟器上报告不支持的编码，`0.4.7` 同样如此，未做游戏内回归；真机未测。
+
 ## 0.4.7（versionCode 14）
 
 - 同步上游 Impacto 1.0.0（`ad202045`），包括手柄操作引擎菜单、CHAOS;HEAD Love Chu☆Chu! 的菜单与开场修复，以及注音显示修复。
