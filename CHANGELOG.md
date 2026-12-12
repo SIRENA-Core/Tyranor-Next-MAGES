@@ -3,7 +3,6 @@
 ## 未发布
 
 - 新增 Steam 版 CHAOS;HEAD NOAH 日文实验 profile（`chn-pc`）。识别规则与 CPK 挂载按 Steam depot 清单配置。Android 启动、标题、剧情与视频待验证，存读档尚未适配。见 [适配说明](docs/chaos-head-noah-steam.md)。
-- 新增 Steam 版 ROBOTICS;NOTES ELITE 和 ROBOTICS;NOTES DaSH 的日文实验 profile（`rne-pc`、`dash-pc`），挂载 PC 发行版的脚本、独立 MSB 文本、模型和音视频封包。已核对 Steam depot 文件清单和 Lua profile 快照，Android 游戏内验证待完成。见 [适配说明](docs/robotics-notes-steam.md)。
 
 ## 0.4.8（versionCode 15）
 

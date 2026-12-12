@@ -88,10 +88,8 @@ public class ImpactoRequestTest {
 
     @Test
     public void profileListMatchesTheAppCatalog() {
-        // Seven upstream game profiles plus three MO6TW language variants and five Science Adventure Steam profiles.
-        assertEquals(15, ImpactoRequest.PROFILES.size());
-        assertTrue(ImpactoRequest.PROFILES.contains("rne-pc"));
-        assertTrue(ImpactoRequest.PROFILES.contains("dash-pc"));
+        // Seven upstream game profiles plus three MO6TW language variants and three Science Adventure Steam profiles.
+        assertEquals(13, ImpactoRequest.PROFILES.size());
         assertTrue(ImpactoRequest.PROFILES.contains("chn-pc"));
         assertTrue(ImpactoRequest.PROFILES.contains("sg-pc"));
         assertTrue(ImpactoRequest.PROFILES.contains("sg0-pc"));
