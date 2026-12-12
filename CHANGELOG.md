@@ -1,5 +1,9 @@
 # Changelog
 
+## 未发布
+
+- 新增 Steam 版 CHAOS;HEAD NOAH 日文实验 profile（`chn-pc`）。识别规则与 CPK 挂载按 Steam depot 清单配置。Android 启动、标题、剧情与视频待验证，存读档尚未适配。见 [适配说明](docs/chaos-head-noah-steam.md)。
+
 ## 0.4.8（versionCode 15）
 
 - 同步上游 Impacto 到 `a4288b61`（master），在 1.0.0 的 `ad202045` 基础上合入 18 个上游提交，保留全部 84 个宿主补丁。上游重写了系统消息框与文本解析，补丁 0002 去掉已由上游吸收的 MO6TW 字符串缓冲区改动；0030 适配新的 `SysMesBox` 基类、全局消息框和文本分页，保留 S;G 原版的布局、选项与 `SW_SYSSEL` 行为。

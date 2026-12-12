@@ -342,6 +342,10 @@
       {
         "file": "0084-tyn-downscale-textures-exceeding-GL_MAX_TEXTURE_SIZE.patch",
         "sha256": "3b1d20e7f14bfc758d03dd7075854daf6e618465f8ae975ee3677e0b52681242"
+      },
+      {
+        "file": "0085-tyn-add-an-experimental-Steam-CHAOS-HEAD-NOAH-profil.patch",
+        "sha256": "f68943126af52c7e8118ec1cfd1b8a9d1fae10783764467ec1d4610bb01c6c78"
       }
     ]
   },
