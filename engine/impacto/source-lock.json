@@ -2,7 +2,7 @@
   "version": 1,
   "impacto": {
     "url": "https://github.com/CommitteeOfZero/impacto.git",
-    "revision": "a4288b61cea6ecdd2ecd83d5124c9a25659167fc"
+    "revision": "4e2f8b4d948c1fd86a59d4bca591601a2a1f3cac"
   },
   "patches": {
     "directory": "patches",

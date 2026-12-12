@@ -1,5 +1,12 @@
 # Changelog
 
+## 未发布
+
+- 将 Impacto `master` 从 `a4288b61` 同步到 `4e2f8b4d`。84 个宿主补丁完整保留，重新导出的补丁和校验值与原版一致，依赖与 Android 工具链固定项沿用原值。
+- 上游修正了 `cclcc`、`cclcc-switch`、`chlcc` 对话框和文字的淡入淡出时长，并修复了 `cclcc` 系列电影鉴赏中连续影片切换时的闪烁。仅更新三个 profile 快照的 `Dialogue` 段，其余九份快照通过比对。
+- 验证：从干净的上游检出应用全部补丁，通过系列完整性、宿主工具和 profile 快照检查。WSL Ubuntu 24.04 使用 NDK `27.3.13750724`、CMake `3.31.1` 构建 ARM64 候选库，Gradle 37 个单测与 `:app:assembleDebug` 通过。APK 内 `profiles.json` 与仓库文件一致，库已剥离调试段且保留候选库的 Build ID `b2350c4209c93d133f1f9deeecf6308c41ac4585`。
+- 设备回归：MuMu 0（Android 15，模拟器）用《命运石之门 0 / STEINS;GATE 0 / シュタインズ・ゲート ゼロ》的 Steam PC 版数据（简体中文文本），验证 TYN 扫描识别、宿主启动、标题、开场与序章对话。原生菜单将 `SG0_00_01.scx` 的检查点 `#104` 写入 No.01，从 `#111` 读档回到 `#104`。关闭调试模式并重启后，从标题的 Continue 再次读取同一存档成功。缺少 `cclcc`、`cclcc-switch`、`chlcc` 的游戏数据，未在设备上验证这三个 profile 的淡入淡出和电影鉴赏修复。真机未测。
+
 ## 0.4.8（versionCode 15）
 
 - 同步上游 Impacto 到 `a4288b61`（master），在 1.0.0 的 `ad202045` 基础上合入 18 个上游提交，保留全部 84 个宿主补丁。上游重写了系统消息框与文本解析，补丁 0002 去掉已由上游吸收的 MO6TW 字符串缓冲区改动；0030 适配新的 `SysMesBox` 基类、全局消息框和文本分页，保留 S;G 原版的布局、选项与 `SW_SYSSEL` 行为。
