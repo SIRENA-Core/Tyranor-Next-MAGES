@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mu Mu <3579879354@qq.com>
+Date: Sat, 12 Dec 2026 14:40:46 +0000
+Subject: [PATCH] tyn: add an experimental Robotics Notes DaSH Steam profile
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。Map the Japanese Steam depot 1111393 and its separate MSB data in mes00.cpk using the existing DaSH VM profile. The Committee of Zero Steam patch processes the text archive as MSB.
+
+Lua loading and archive paths can be validated without game data; startup, graphics, and gameplay on Android remain unverified.
+
+diff --git a/gamedefinitions.lua b/gamedefinitions.lua
+index 5117e3a5989570762dde2dd9b9cde5a03424ac50..0aaba3540cc23afcf0781c8cf7d87cfbf09019d5 100644
+--- a/gamedefinitions.lua
++++ b/gamedefinitions.lua
+@@ -82,6 +82,11 @@ root.GameDefinitions = {
+     LauncherOrderId = 5,
+     GameProfile = root.BasePaths.RootProfilesDir .. "/dash/game.lua",
+   },
++  ["dash-pc"] = {
++    Hidden = true,
++    Name = "ROBOTICS;NOTES DaSH (PC, Steam, Japanese)",
++    GameProfile = root.BasePaths.RootProfilesDir .. "/dash-pc/game.lua",
++  },
+   rne = {
+     Hidden = true,
+     Name = "ROBOTICS;NOTES ELITE",
+diff --git a/profiles/dash-pc/game.lua b/profiles/dash-pc/game.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c52c1d3cf146cb42243a48d42ea0db3e2461423
+--- /dev/null
++++ b/profiles/dash-pc/game.lua
+@@ -0,0 +1,26 @@
++include(root.BasePaths.RootProfilesDir .. "/dash/game.lua");
++
++root.WindowIconPath = nil;
++root.CursorArrowPath = nil;
++root.CursorPointerPath = nil;
++root.Vm.UseMsbStrings = true;
++root.Vm.UseSeparateMsbArchive = true;
++
++-- Steam Japanese depot 1111393, manifest 5674585402258089295.
++local dataDir = root.BasePaths.RootGamedataDir .. "/dash-pc";
++root.Vfs = {
++    Mounts = {
++        ["script"] = {dataDir .. "/script.cpk"},
++        ["mes"] = {dataDir .. "/mes00.cpk"},
++        ["system"] = {dataDir .. "/system.cpk"},
++        ["bgm"] = {dataDir .. "/bgm.cpk"},
++        ["se"] = {dataDir .. "/se.cpk"},
++        ["sysse"] = {dataDir .. "/sysse.cpk"},
++        ["voice"] = {dataDir .. "/voice.cpk"},
++        ["model"] = {dataDir .. "/model.cpk"},
++        ["motion"] = {dataDir .. "/motion.cpk"},
++        ["bg"] = {dataDir .. "/bg.cpk"},
++        ["mask"] = {dataDir .. "/mask.cpk"},
++        ["movie"] = {dataDir .. "/movie.cpk"},
++    }
++};

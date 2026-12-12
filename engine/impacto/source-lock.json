@@ -346,6 +346,14 @@
       {
         "file": "0085-tyn-add-an-experimental-Steam-CHAOS-HEAD-NOAH-profil.patch",
         "sha256": "f68943126af52c7e8118ec1cfd1b8a9d1fae10783764467ec1d4610bb01c6c78"
+      },
+      {
+        "file": "0086-tyn-add-an-experimental-Robotics-Notes-Elite-Steam-p.patch",
+        "sha256": "ab7dd1dea0d68c05abce72ead50da22e1234de8de20ba5521f942d6db4a6220c"
+      },
+      {
+        "file": "0087-tyn-add-an-experimental-Robotics-Notes-DaSH-Steam-pr.patch",
+        "sha256": "826e4b6f9e4d4ccd4e41d02d86c4630a05222d654632423e1f5bd43d1a0295fc"
       }
     ]
   },
