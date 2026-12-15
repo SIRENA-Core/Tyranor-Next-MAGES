@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mu Mu <3579879354@qq.com>
+Date: Sat, 12 Dec 2026 14:10:31 +0000
+Subject: [PATCH] tyn: add an experimental Steam CHAOS HEAD NOAH profile
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。Steam depot 1961951 manifest 163888218791637590 defines the case-sensitive CPK layout. Reuse the upstream CHN VM and profile configuration; mount the stock Japanese text archive and PC data paths.
+
+Validation scope: Lua profile loading and snapshots. Android gameplay with the original PC data remains unverified.
+
+diff --git a/gamedefinitions.lua b/gamedefinitions.lua
+index 77c482cccdd37fbf98ebb83364f074422ab0e3e1..d71f406405af790228cd7cc7462785e286e6d1ae 100644
+--- a/gamedefinitions.lua
++++ b/gamedefinitions.lua
+@@ -88,6 +88,11 @@ root.GameDefinitions = {
+     LauncherOrderId = 2,
+     GameProfile = root.BasePaths.RootProfilesDir .. "/rne/game.lua",
+   },
++  ["chn-pc"] = {
++    Hidden = true,
++    Name = "CHAOS;HEAD NOAH (PC, Steam, Japanese)",
++    GameProfile = root.BasePaths.RootProfilesDir .. "/chn-pc/game.lua",
++  },
+   characterviewer = {
+     Hidden = true,
+     Name = "Character Viewer",
+diff --git a/profiles/chn-pc/game.lua b/profiles/chn-pc/game.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..de4a3fabf29e68254593d7b1d618219713d621a6
+--- /dev/null
++++ b/profiles/chn-pc/game.lua
+@@ -0,0 +1,9 @@
++-- Reuse Impacto's CHN VM and initial UI configuration. PC runtime behavior still needs validation.
++include(root.BasePaths.RootProfilesDir .. "/chn/game.lua");
++
++-- The upstream CHN icon and cursor assets are absent from the checkout.
++root.WindowIconPath = nil;
++root.CursorArrowPath = nil;
++root.CursorPointerPath = nil;
++
++include(root.BasePaths.RootProfilesDir .. "/chn-pc/vfs.lua");
+diff --git a/profiles/chn-pc/vfs.lua b/profiles/chn-pc/vfs.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..b9e7a78c7c8c9bee80257f46937c7d73334dfd2b
+--- /dev/null
++++ b/profiles/chn-pc/vfs.lua
+@@ -0,0 +1,18 @@
++-- Stock Steam depot 1961951, manifest 163888218791637590.
++local dataDir = root.BasePaths.RootGamedataDir .. "/chn-pc/Data";
++
++root.Vfs = {
++    Mounts = {
++        ["script"] = {dataDir .. "/script.cpk"},
++        ["system"] = {dataDir .. "/system.cpk"},
++        ["bgm"] = {dataDir .. "/bgm.cpk"},
++        ["se"] = {dataDir .. "/se.cpk"},
++        ["sysse"] = {dataDir .. "/sysse.cpk"},
++        ["voice"] = {dataDir .. "/voice.cpk"},
++        ["bg"] = {dataDir .. "/bg.cpk"},
++        ["chara"] = {dataDir .. "/chara.cpk"},
++        ["mask"] = {dataDir .. "/mask.cpk"},
++        ["movie"] = {dataDir .. "/movie.cpk"},
++        ["mes"] = {dataDir .. "/mes00.cpk"},
++    }
++};

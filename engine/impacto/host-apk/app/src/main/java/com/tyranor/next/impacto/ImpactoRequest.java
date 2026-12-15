@@ -28,12 +28,12 @@ final class ImpactoRequest {
     static final String EXTRA_TITLE = "com.tyranor.next.impacto.extra.TITLE";
 
     /**
-     * Game profiles the app can detect (see the app's ImpactoGameCatalog); viewers are not games. Some come from
-     * upstream, the {@code mo6tw-pc*} ones from the patch series; engine/impacto/profiles.json lists them all and a
-     * unit test keeps the two in step.
+     * Game profiles the app can detect (see the app's ImpactoGameCatalog). The list includes upstream profiles
+     * and profiles supplied by the patch series. A unit test checks it against engine/impacto/profiles.json.
      */
     static final Set<String> PROFILES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
-            "chlcc", "cclcc", "cclcc-switch", "mo6tw", "mo6tw-pc", "mo6tw-pc-zhs", "mo6tw-pc-zht", "sg-pc", "sg0-pc", "darling", "dash", "rne")));
+            "chlcc", "cclcc", "cclcc-switch", "mo6tw", "mo6tw-pc", "mo6tw-pc-zhs", "mo6tw-pc-zht",
+            "sg-pc", "sg0-pc", "chn-pc", "darling", "dash", "rne")));
 
     private static final Pattern GAME_KEY = Pattern.compile("[0-9a-f]{24}");
     private static final int MAX_TITLE = 200;

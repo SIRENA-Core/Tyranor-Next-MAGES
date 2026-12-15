@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新增 Steam 版 CHAOS;HEAD NOAH 日文实验 profile（`chn-pc`）。识别规则与 CPK 挂载按 Steam depot 清单配置。Android 启动、标题、剧情与视频待验证，存读档尚未适配。见 [适配说明](docs/chaos-head-noah-steam.md)。
 - 将 Impacto `master` 从 `a4288b61` 同步到 `4e2f8b4d`。84 个宿主补丁完整保留，重新导出的补丁和校验值与原版一致，依赖与 Android 工具链固定项沿用原值。
 - 上游修正了 `cclcc`、`cclcc-switch`、`chlcc` 对话框和文字的淡入淡出时长，并修复了 `cclcc` 系列电影鉴赏中连续影片切换时的闪烁。仅更新三个 profile 快照的 `Dialogue` 段，其余九份快照通过比对。
 - 验证：从干净的上游检出应用全部补丁，通过系列完整性、宿主工具和 profile 快照检查。WSL Ubuntu 24.04 使用 NDK `27.3.13750724`、CMake `3.31.1` 构建 ARM64 候选库，Gradle 37 个单测与 `:app:assembleDebug` 通过。APK 内 `profiles.json` 与仓库文件一致，库已剥离调试段且保留候选库的 Build ID `b2350c4209c93d133f1f9deeecf6308c41ac4585`。
