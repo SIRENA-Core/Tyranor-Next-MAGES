@@ -35,16 +35,19 @@
 触屏上拖 ImGui 窗口很不稳定。调试模式下，游戏每半秒检查一次存档目录里有没有 `debug-cmd.txt`；有就逐行执行，然后删掉它。可以用 adb 写入：
 
 ```
-adb shell "run-as com.tyranor.next.impacto sh -c 'cat > files/games/<游戏目录>/saves/<profile>/debug-cmd.txt'" <<< $'speed 64\nskip 1'
+adb shell "run-as com.tyranor.next.impacto sh -c 'cat > files/games/<gameKey>/saves/<profile>/debug-cmd.txt'" <<< $'speed 64\nskip 1'
 ```
 
 | 命令 | 作用 |
-|---|---|
+| --- | --- |
 | `load <n>` | 读取第 n 个保存的状态（从 1 数） |
 | `save [名称]` | 把当前这一句存成状态 |
 | `speed <1..64>` | 速度 |
 | `skip <0\|1>` | 强制快进开／关 |
 | `pause <0\|1>` | 暂停／继续 |
+| `flag <n> <0\|1>` | 设置指定标志位（`FlagWork`） |
+| `var <n> <值>` | 设置指定变量（`ScrWork`） |
+| `unlock` | 解锁 CG、音乐、TIPS（补丁 0068） |
 
 ## 实现要点
 

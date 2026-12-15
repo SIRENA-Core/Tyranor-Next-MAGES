@@ -30,7 +30,7 @@ Tyranor Next 通过 Intent 启动本 APK；它没有桌面图标，本仓库负�
 上游即按 `RootGamedataDir/<profile>/<档案>` 找到数据，无需复制。存档与 `userconfig.toml` 因此按游戏隔离。
 链接位置已存在真实目录或文件时拒绝替换。
 
-屏幕按键：纯触屏设备够不到自动、快进、快速存档、系统菜单等只有键盘／手柄入口的操作，`TouchControls` 在 SDL 的布局上加一个小悬浮球和按键条（见仓库根 README「屏幕按键与虚拟鼠标」）。
+屏幕按键：纯触屏设备够不到自动、快进、快速存档、系统菜单等只有键盘／手柄入口的操作，`TouchControls` 在 SDL 的布局上加一个小悬浮球和按键条（见仓库根 README [触控、屏幕按键与虚拟鼠标](../../../README.md#触控屏幕按键与虚拟鼠标)）。
 它只往 SDL 送真实的键盘与鼠标事件（`SDLActivity.onNativeKeyDown/Up`、`onNativeMouse`），不碰引擎，所有 profile 通用；只有它自己的几个视图接收触摸，其余触摸仍直达游戏。`SETTINGS` 里的 `touchControls: false` 经启动器转给游戏 Activity（只有宿主自己能设这个额外参数，游戏 Activity 不导出）。
 
 启动请求还可带 `SETTINGS`（用户设置 JSON，字段与对应的 `userconfig.toml` 键见仓库根 README）：宿主在建好数据根后、启动引擎前，把它合并进数据根下的 `userconfig.toml`（引擎自己的 `-uc` 路径）；写入失败只记日志，不阻止启动。
@@ -81,4 +81,4 @@ Tyranor Next 通过 Intent 启动本 APK；它没有桌面图标，本仓库负�
 - 仅 Android 11（API 30）及以上：需要「所有文件访问」才能经路径读取游戏目录。
 - 每个进程只跑一个游戏；游戏 Activity 结束时宿主结束进程，避免 SDL 的进程级状态残留。
 - 数据根与存档在宿主的内部私有目录内（`files/games/<gameKey>/`），主 App 无法管理或同步。外部存储（含 `Android/data`）是 FUSE，不允许建符号链接，已在真机上确认，所以数据根必须放在内部存储。
-- 只在一台真机（荣耀 PPG-AN00，Android 17）上验证过：Windows／Steam 版 Memories Off 6 T-Wave + `mo6tw-pc-zhs` 到标题画面、New Game、第一段对话（背景、名牌、简体中文文字、语音）；其余 profile、变体、存读档（`mo6tw-pc` 暂无存档系统）、输入与性能均未验证。
+- 当前各游戏的适配等级、实测范围与已知限制统一见仓库根 README [支持的游戏](../../../README.md#支持的游戏)（早期初版曾在真机荣耀 PPG-AN00 上验证过 `mo6tw-pc-zhs` 进入对话，后续 `sg-pc`、`sg0-pc` 等主要在 MuMu 模拟器验证，真机回归尚待补齐）。

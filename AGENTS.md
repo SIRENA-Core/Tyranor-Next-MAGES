@@ -1,113 +1,164 @@
 # Repository Guidelines
 
-本文档是 AI Agent（以及人工维护者）在本仓库内工作时必须遵循的规范。动手前先读完，与既有实现保持一致。
+本文档面向协作者与 AI Agent，规定 `Tyranor-Next-MAGES` 的架构边界、上游补丁规范、安全契约、验收标准与按改动范围检查流程。对话回复、代码注释和文档默认使用简体中文，代码标识符、命令行与 API 名保持英文原名。
 
-本仓库是 Tyranor Next 的 **MAGES. 引擎外置宿主**：构建输入 = 固定的上游 [CommitteeOfZero/impacto](https://github.com/CommitteeOfZero/impacto) 提交 + 本仓库的补丁系列，产物是一个独立的 Android APK。用户入口见 [README.md](README.md)。
+相关文档：[README](README.md) · [游戏适配与排查指南](docs/porting-guide.md) · [补丁维护](engine/impacto/patches/README.md) · [宿主工程](engine/impacto/host-apk/README.md) · [调试模式](docs/debug-mode.md)
 
-## 核心规则：上游代码只能以补丁形式修改
+## 1. 仓库定位与边界
 
-1. **本仓库不包含、也不直接修改上游 impacto 的源码。** 上游只以 `engine/impacto/source-lock.json` 里的 `impacto.revision` 固定提交的形式出现。
-2. **所有对引擎的兼容性改动（C++ 源码、`profiles/`、`gamedefinitions.lua`、着色器、资源）都只能存在于 [`engine/impacto/patches/`](engine/impacto/patches/README.md) 的补丁系列里。** 不得把改过的上游文件、上游源码副本或「先改一份再说」的临时文件提交到本仓库其他位置。
-3. 补丁在一份上游检出的补丁分支（`tyn`）上以提交维护，用 `tools/impacto/export-patches.py` 导出。**不得手改** `*.patch`、`series` 或 `source-lock.json` 里的补丁哈希；三者不一致时构建与 Gradle 会直接拒绝。
-4. 构建、Gradle 与 CI 校验检出必须恰好等于「固定提交 + 补丁系列」，多一个字节都失败；不要绕过、放宽或关闭这些校验。
-5. 补丁不得修改 SDL3 的 Java 层（`org.libsdl.app`）与 SDL 的 JNI 命名空间。
+本仓库是 [Tyranor Next](https://github.com/SIRENA-Core/Tyranor-Next)（TYN）的 **MAGES. 引擎外置宿主**：构建输入 = 锁定的上游 [CommitteeOfZero/impacto](https://github.com/CommitteeOfZero/impacto) 提交 + 本仓库的补丁系列，产物为独立 Android APK。
 
-宿主自己的代码不受上述限制，可以直接修改：`engine/impacto/host-apk/`（Java、资源、Gradle）、`engine/impacto/host-build/`、`tools/impacto/`、`docs/`、`engine/impacto/profiles.json`、README／CHANGELOG 等。引擎行为需要宿主配合时，先考虑能否只在宿主侧完成。
+| 内容 | 维护位置 |
+| --- | --- |
+| Intent 协议、路径与签名校验、`userconfig.toml` 合并、屏幕按键、Gradle 打包 | [`engine/impacto/host-apk/`](engine/impacto/host-apk/README.md) |
+| 依赖锁定与构建配方 | `engine/impacto/source-lock.json`、`engine/impacto/host-build/` |
+| 游戏配置清单与 TYN 识别规则 | `engine/impacto/profiles.json` |
+| 引擎 C++ 源码、`profiles/`、`gamedefinitions.lua`、着色器与资源的兼容性改动 | [`engine/impacto/patches/`](engine/impacto/patches/README.md)（补丁系列） |
+| 扫描界面、游戏库、引擎设置界面与内置兜底目录 | TYN 主仓库（本仓只读对照，不拷入主 App 源码） |
 
-## 让补丁易于跟随上游
+- **严禁拷入上游源码**：上游仅通过 `engine/impacto/source-lock.json` 中的 `impacto.revision` 固定提交引入，不得把上游源码副本或修改过的上游文件直接提交进本仓库。
+- **宿主自有代码可直接修改**：`engine/impacto/host-apk/`、`engine/impacto/host-build/`、`engine/impacto/profiles.json`、`tools/impacto/`、`docs/`、`.github/workflows/`、`README.md`、`CHANGELOG.md` 等。能仅在宿主侧完成的需求，不轻易扩大上游补丁面。
+- **数据与敏感物红线**：除文档必要截图外，不得提交游戏本体、封包、脚本、素材、存档、解包或反编译产物、私钥、keystore 或本机个人路径。
 
-补丁越小、越少碰上游已有文件，同步上游时冲突越少。写补丁时：
+## 2. 上游补丁与同步规则
 
-- **优先新增文件**（新的界面类、profile、指令集文件放进新文件，如 `src/games/<代号>/`、`src/profile/games/<代号>/`、`profiles/<profile>/`），对上游已有文件只做最小的挂接（枚举值、`switch` 分支、`CMakeLists.txt` 文件列表）。
-- **改动通用行为时必须向后兼容**：新加的 profile 字段设为可选，默认值保持上游原行为；按指令集或 profile 条件分支，不改其他游戏的行为。已适配的游戏不一定还有数据可以重跑，回归靠下一节「不依赖游戏数据的回归」。
-- 不做与兼容性无关的重构、格式化、重命名或依赖升级；构建脚本与依赖版本不放进补丁。
-- **一个提交 = 一个补丁 = 一类改动**，标题 `tyn: <ASCII 描述>`（成为补丁文件名）。通用修复（可向上游提 PR）与仅 TYN 的内容（profile 数据、`gamedefinitions.lua` 注册）分开提交，并在提交正文写明「可向上游提交」或「仅 TYN」。补丁按依赖排序：通用修复与开关 → 指令集 → profile 数据与注册。
-- 提交正文写清楚改了什么、为什么、数据或行为的来源，以及在哪台设备上验证了什么。
-- 上游已有的通用问题优先向上游提 PR；上游吸收后，在下次同步时删掉对应补丁。
+### 补丁维护与导出
 
-## 同步上游
+1. 所有引擎兼容性改动（C++、`profiles/`、`gamedefinitions.lua`、着色器、资源）都只能存在于 [`engine/impacto/patches/`](engine/impacto/patches/README.md)。
+2. 补丁在外部上游检出的线性分支（`tyn`）上以提交维护，再运行 `python -I tools/impacto/export-patches.py --source <PATCH_TREE> --branch tyn` 导出。**严禁手改** `*.patch`、`series` 或 `source-lock.json` 中的补丁 SHA-256；三者不一致时构建与 Gradle 会直接失败。
+3. 构建脚本、Gradle 与 CI 强制校验上游检出恰好等于「固定提交 + 补丁系列」，多一个字节即失败，不得绕过、放宽或关闭校验。
+4. 补丁不得修改 SDL3 的 Java 层（`org.libsdl.app`）与 SDL 的 JNI 命名空间（候选库检查会拒绝私有命名空间）。
 
-定期把补丁系列跟到上游最新提交，流程见 [`engine/impacto/patches/README.md`](engine/impacto/patches/README.md#同步上游升级固定提交)，要点：
+### 让补丁易于跟随上游
 
-1. 在补丁分支上 `git rebase --onto <新提交> <旧 revision> tyn`，解决冲突；上游已吸收的补丁直接丢掉。
-2. 改 `source-lock.json` 的 `impacto.revision`（导出前改），核对其他固定项（`libatrac9`、`imgui`、`magic_enum`、vcpkg、NDK）是否需要随之更新。
-3. 重新导出补丁系列，跑「提交前自检」与 `verify-upstream.py --series-only`、`test-profiles.py`，再构建。
-4. 有游戏数据的 profile 在设备上回归（进标题、进游戏、存读档）；没有数据的靠 profile 快照与「不依赖游戏数据的回归」的规则。编译通过不等于兼容。
-5. 同步单独成一个提交，说明新的上游提交、丢弃或改写了哪些补丁。
+- **优先新增文件**：新的界面类、profile、指令集放入新文件（如 `src/games/<代号>/`、`src/profile/games/<代号>/`、`profiles/<profile>/`），对上游已有文件仅做最小挂接（枚举值、`switch` 分支、`CMakeLists.txt` 列表）。
+- **通用改动必须向后兼容**：新增 profile 字段设为可选且默认值保持上游原行为；按指令集或 profile 条件分支，不改变其他游戏的行为。
+- 不夹带无关重构、格式化、重命名或依赖升级；构建脚本与依赖版本不放进补丁。
+- **一个提交 = 一个补丁 = 一类改动**：标题使用 `tyn: <ASCII 描述>`（生成补丁文件名）。通用修复（可向上游提 PR）与仅 TYN 内容（profile 数据、`gamedefinitions.lua` 注册）分开提交，在提交正文注明「可向上游提交」或「仅 TYN」。按依赖排序：通用修复与开关 → 指令集 → profile 数据与注册。
+- 提交正文写清改了什么、为什么、数据或行为来源，以及在什么设备上验证了什么。上游吸收通用修复后，在下次同步时移除对应补丁。
 
-不要为了省事改动上游代码来「适配」补丁；冲突一律在补丁分支上解决。
+### 同步上游
 
-## 不依赖游戏数据的回归
+定期把补丁系列跟到上游新提交（详细流程见 [`engine/impacto/patches/README.md`](engine/impacto/patches/README.md#同步上游升级固定提交)）：
 
-已经适配完成的游戏，本地不一定还留着数据，不能指望每次改动都把它们重新玩一遍。改动通用代码时这样保证不影响它们：
+1. 在补丁分支上 `git rebase --onto <新提交> <旧 revision> tyn` 解决冲突，丢弃上游已吸收的补丁；不为了省事改动上游逻辑来迁就旧补丁。
+2. 导出前先更新 `source-lock.json` 中的 `impacto.revision`，核对 `libatrac9`、`imgui`、`magic_enum`、vcpkg、NDK 等固定项是否需同步更新。
+3. 重新导出补丁系列，执行 `test-patch-series.py`、`verify-upstream.py --series-only`、`apply-patches.py`、`verify-upstream.py --patched` 与 `test-profiles.py --source`，再构建。
+4. 有游戏数据的 profile 在设备上回归（标题、进游戏、存读档）；无数据的依靠下文「不依赖游戏数据的回归」。编译通过不等于兼容。
+5. 同步单独成一次提交，说明新上游提交及丢弃或调整的补丁。
 
-- **profile 快照**：`tools/impacto/profile-snapshots/<id>.txt` 记录每个 profile 按引擎的方式加载后（`gamedefinitions.lua`、`game.lua` 及其 include，用检出里引擎自带的 minilua 执行）各顶层配置段的哈希。`test-profiles.py --source <补丁后检出>`（CI 也跑）逐个比对，改到共享的 `profiles/common/*.lua`、别的游戏 include 的布局等都会报出来。`python -I tools/impacto/profile-snapshot.py --source <检出> --diff-against <改动前的检出>` 列出具体变了哪几行；确属有意的改动用 `--update` 更新快照，和补丁一起提交，并在提交正文说明。新增 profile 同样要 `--update` 生成快照。
-- **识别规则**：`test-profiles.py` 检查任意两个不同游戏的 `detect` 不会同时命中同一个目录（主应用会把这种目录当作有歧义、两个都不识别）；新游戏的目录与已有规则重合时，给已有规则加可选的 `noneOf`。
-- **C++ 行为快照覆盖不到，只能靠结构保证**：通用代码里的新行为一律挂在新的 profile 字段（默认值等于原行为）或新的指令集判断后面，已有 profile 不填这些字段，快照自然不变。做不到这一点的改动（必须改变所有游戏的通用逻辑），提交正文写明影响到哪些 profile、为什么不会改变它们的表现，能在设备上验证的仍要验证。
+### 不依赖游戏数据的回归
 
-## 兼容性工作的原则
+已适配游戏的数据在本地不一定长期保留，改动共用代码时靠以下三层兜底：
+
+- **profile 快照**：`tools/impacto/profile-snapshots/<id>.txt` 记录引擎自带 `minilua` 加载各 profile 后的顶层配置段哈希。`test-profiles.py --source <补丁后检出>`（CI 同跑）逐项比对，误伤共享 `profiles/common/*.lua` 或其他游戏布局时会立即报错。用 `python -I tools/impacto/profile-snapshot.py --source <检出> --diff-against <旧检出>` 查看具体差异；确属有意修改或新增 profile 时用 `--update` 更新快照并随补丁提交说明。
+- **识别规则无歧义**：`test-profiles.py` 校验任意两个不同游戏的 `detect` 不会同时命中同一目录；新目录与已有规则重合时，为已有规则补充可选 `noneOf`。
+- **C++ 行为靠结构隔离**：通用逻辑的新行为一律挂在默认保持原行为的可选 profile 字段或独立指令集分支后。确实影响全部游戏的通用改动，必须在提交正文说明受影响 profile 及理由，能测的仍须在设备上实测。
+
+## 3. 宿主契约与安全边界
+
+### Android 入口与沙盒
+
+- `AndroidManifest.xml` 与编译产物严禁声明 `LAUNCHER`、`LEANBACK_LAUNCHER` 或 `MAIN` 桌面入口。
+- 唯一导出入口为 `ImpactoLaunchActivity`（`exported="true"`），游戏运行窗口 `TyranorImpactoActivity` 保持 `exported="false"`、独立进程 `:game`，并在退出时终止进程，避免 SDL 进程级状态残留。
+- 所有 Intent 字段按不可信输入校验：`PROFILE` 须在 `ImpactoRequest.PROFILES` 白名单内；`GAME_DIR` 须为共享存储（`/storage/`、`/sdcard/`）下的规范化路径，拒绝 `.`、`..`、NUL 及其他应用的 `Android/data`、`Android/obb`；`GAME_KEY` 由宿主按 `SHA-256(profile + NUL + dir)` 前 12 字节重算，不符即拒绝；`TITLE` 限 200 字符、`SETTINGS` 限 2048 字符，未知或非法设置字段忽略。
+- 数据根固定在内部私有目录 `files/games/<gameKey>/`（外部存储为 FUSE 不支持符号链接），仅创建指向游戏目录的 `gamedata/<profile>` 符号链接，遇真实文件/目录时拒绝替换；`:game` 运行期间不改写 `userconfig.toml`。
+
+### 与 Tyranor Next 的契约：`profiles.json`
+
+`engine/impacto/profiles.json` 同时充当宿主白名单与 TYN 扫描规则，打包时原样写入 `assets/tyn/profiles.json`（`stageImpactoAssets`，发布工作流校验逐字节一致）：
+
+- **新增 profile 同步写 `detect`**：`allOf` 按引擎实际打开路径写、**精确大小写**、相对游戏根目录、最多一层子目录、不含 `.`／`..`／空段；语言变体用 `variantOf` 归组并在 `textArchive` 指定必存文本包；同步更新 `ImpactoRequest.PROFILES`。
+- **`unsupportedLayouts`**：列「像 MAGES. 但未完整命中任何 profile」的目录（不区分大小写），每条至少两个档案（避免单个通用 CRI 档名误收其他引擎游戏），第二层条目必须是文件；`tryProfile` 须指向同代引擎、同封装格式中最接近的已有 profile。
+- **严格向后兼容**：已发布 TYN 会读取该文件，遇到不合格式的内容会整份丢弃并退回内置目录表。只加可选字段，不改既有字段的含义与类型。
+- 改动后运行 `python -I tools/impacto/test-profiles.py`；主应用仓库的 `tools/impacto/check-game-catalog.py --host-profiles` 用于核对主应用内置目录表中的 Windows／Steam 条目。
+
+### 编码与换行
+
+- 全仓库文本使用 UTF-8（无 BOM）和 LF 行尾（见 `.gitattributes`）；`engine/impacto/patches/` 关闭换行转换（`-text`），禁止规范化补丁字节。
+
+## 4. 兼容性与验收原则
+
+适配、修复与验收实操步骤见 [`docs/porting-guide.md`](docs/porting-guide.md)。
 
 ### 验收要求
 
-1. **确认游戏版本。** 分别记录发行渠道、平台、版本、语言和汉化补丁。仅修改资源挂载方式、成功加载 Lua 脚本或进入标题画面，只能证明相应步骤可用。未在宿主上测试的版本和上游游戏配置（profile）须标为「未验证」。
-2. **列出原版功能。** 从标题及各级菜单开始，逐项列出对话、日志、系统菜单、设置、帮助、百科、确认框、存读档和鉴赏功能。另列剧情中触发的专属玩法及其对分支和结局的影响。原版没有的功能标为「不适用」。
-3. **逐项对照原版。** 使用同一版本的游戏数据，按相同顺序操作。核对素材及图集中的取图位置、布局、遮罩和绘制顺序。检查字体、字宽、换行、译文，以及动画、音效和视频的播放时机。测试可点击区域（热区）的内外边界、焦点移动和返回操作，核对操作前后的脚本变量与标志位。
-4. **验证保存与恢复。** 通过游戏菜单存档，重启后读档，核对剧情进度和专属玩法状态。检查设置与解锁内容是否保留。另行测试并记录能否导入原版存档。
-5. **记录结果。** 按[游戏适配指南](docs/porting-guide.md)记录原版、宿主和 Tyranor Next（TYN）的版本、设备、系统及是否使用模拟器。逐项附上复现步骤、截图或录像、相关日志和待验证范围。自动检查用于发现回归问题，适配等级须以设备上关闭调试模式后的正常游玩结果为依据。
+1. **确认游戏版本**：分别记录发行渠道、平台、版本或构建号、语言、汉化组与补丁版本、可执行文件哈希及关键档案。仅加载资源、跑通 Lua 或进入标题画面，只证明对应步骤可用；未在宿主上实测的版本与上游 profile 一律标为「未验证」。
+2. **列出原版适用功能**：从标题与各级菜单起，逐项列出对话、日志、系统菜单、设置、帮助、百科、确认框、存读档、鉴赏及剧情专属玩法（含对分支和结局的影响）；原版没有的功能标为「不适用」。
+3. **逐项对照原版**：使用同版本游戏数据按相同顺序操作，核对图集取图、布局、遮罩、层序、字体与字宽换行、译文、动画/音效/视频时机、热区内外边界、焦点与返回，以及脚本变量与标志位变化。
+4. **验证保存与恢复**：通过游戏菜单存档，彻底结束进程并冷重启后读档，核对剧情进度、专属玩法状态、设置与解锁保留；另行测试并记录原版存档能否导入。
+5. **记录证据与双布局验证**：记录原版、宿主与 TYN 版本、设备/系统、模拟器或真机、手机与平板布局及复现步骤、截图/录像、日志和待测范围。自动检查用于防回归，适配等级必须以设备上**关闭调试模式**后的正常游玩结果为依据。
 
-### 复用与例外
+### 复用、例外与判定词
 
-- 复用上游或其他游戏的实现前，先核对目标版本的图集、脚本指令及参数、输入方式和状态变化，再运行游戏逐项比较。优先查阅原版素材、脚本和操作录像。仍无法确定绘制顺序、点击判定、时序或状态变化时，再检查原程序。在 profile 或补丁中注明关键数值及其来源。
-- Android 不适用的功能可列为平台例外。例如，保留原版的窗口模式选项，将其固定为当前可用状态。须说明原因、实际行为及对玩家的影响。
-- 缺少素材、使用替代菜单或临时近似实现、热区偏差、动画缺失、触屏返回失效均须列为缺陷，并写明复现步骤。尚未测试的项目单列为「未验证」，注明待测范围。
+- 复用上游或其他游戏实现前，先核对目标版本的图集、脚本指令参数、输入与状态变化，优先查素材、脚本和原版录像，无法解释时再分析原程序，并在 profile 或补丁中注明关键数值来源。
+- 单项结论统一使用五词：**`一致`** / **`平台例外`**（Android 不适用项，如固定窗口模式，须说明原因与玩家影响） / **`缺陷`**（缺素材、替代菜单、热区偏移、动画缺失、触屏返回失效等，须附复现步骤） / **`未验证`**（注明待测范围） / **`不适用`**。
 
-### 适配等级
+### 适配等级（四级定义）
 
-- **实验**。仅验证了资源挂载、启动或初步运行。
-- **部分**。可以重复完成已记录的游戏内流程，但仍有组件、路线或操作缺失、与原版不符或未经验证。
-- **完整**。在声明的版本和范围内，所有适用组件均已逐项对照原版，正常流程验证通过，包括影响结局的专属玩法。须列出平台例外、测试设备和语言范围。
+与 [`README.md`](README.md#支持的游戏) 保持完全一致：
 
-历史记录中的「已适配」以当时的测试记录为准。除截图外，不得提交游戏资源。不得提交游戏数据、存档或任何密钥。
+- **未验证**：缺少该版本在 Android 宿主上的运行与实测记录（上游自带配置或仅桌面端通过均属此类）。
+- **实验**：仅在 Android 宿主上验证了识别、资源加载、启动或进入标题画面。
+- **部分**：可以重复完成已记录的游戏内游玩流程，但仍有适用组件、路线、语言形态、机型或操作缺失、与原版不符或未验证。
+- **完整**：在声明的版本、语言和设备范围内，所有适用组件均已逐项对照原版并关闭调试模式验证通过，包含影响结局的专属玩法与冷重启读档恢复；须列明平台例外、测试设备与语言范围。
 
-## 调试模式：适配时的必备工具
+历史文档中的「已适配」以当时的测试记录为准，不倒改历史记录，也不在缺乏新证据时越级抬高当前支持等级。
 
-适配或排查问题时先打开调试模式（补丁 0053，所有 profile 通用，详见 [`docs/debug-mode.md`](docs/debug-mode.md)），不要靠手动一句句点或反复从头读档：
+### 调试模式要点
 
-- **打开**：启动请求的 `SETTINGS` 里带 `"debugMode": true`（写入 `[CommonSettings] DebugMode = true`）。用 `adb shell am start ... --es ...SETTINGS` 传多个字段时，整个 JSON 要在设备端再加一层单引号，否则设备上的 shell 会把 `{a,b}` 当成花括号展开拆掉。
-- **打开菜单**：触屏三指同时按下（模拟器上用多点触摸注入，例如 `app_process` 调 `InputManager.injectInputEvent` 发三个手指的 `ACTION_POINTER_DOWN`）；键盘 Alt+D、手柄 RB+Y。菜单的「适配工具」页可切换中文／English。
-- **快速推进**：速度 x8–x64 加「强制快进」，从新游戏几十秒就能跑到第一个分支或问题点；选项与需要操作的画面会停下。到达后关掉强制快进、调回 x1 再观察。
-- **逆转**：每句自动快照，「退 1 句／退 10 句」或点列表任意一句回去；回到选项那一句可以重选分支。只保留最近 300 句（可调到 5000），跑远了就回不去，需要反复试的地方先「保存当前状态」。
-- **随意切换进度**：保存的状态跨启动保留（存档目录 `debug-states.bin`），重新安装开发版后在标题就能直接读取；配合「Debug Editer」改标志／变量。
-- **直接跳转**：任意剧本的任意标签、任意线程（默认主线程），或重开当前剧本；「跳过当前视频」与「解锁 CG、音乐、TIPS」。
-- 左上角状态行显示速度、剧本名和对白行号（检查点编号），截图时一并记录，便于在报告里定位。
-- 注意：状态里的「行号」是剧本检查点编号，不是反汇编行号；快照不含音效和正在播的语音；引擎改动了 `Sc3VmThread` 的大小后旧的 `debug-states.bin` 会被忽略。调试模式下得到的结论，提交前仍要在关闭调试模式的正常流程里确认一次。
+适配与排查时启用 `SETTINGS` 中的 `"debugMode": true`（补丁 0053，三指同按打开菜单，详见 [`docs/debug-mode.md`](docs/debug-mode.md)），用加速、强制快进、按句回退、跨启动保存状态、`debug-cmd.txt` 自动命令与「Debug Editer」快速定位问题。注意：调试快照不含音效与正在播放的语音；改动 `Sc3VmThread` 大小后旧 `debug-states.bin` 会被忽略；**提交与定级前必须在关闭调试模式的正常流程中复测确认**。
 
-## 与 Tyranor Next 的契约：`profiles.json`
+## 5. 仓库导航
 
-`engine/impacto/profiles.json` 同时是宿主的 profile 白名单和主应用的游戏识别规则：宿主把它原样打包为 APK 资产 `tyn/profiles.json`（`stageImpactoAssets`；发布工作流核对资产与仓库文件逐字节相同），Tyranor Next 扫描时从已安装的宿主读取。规则改错会让用户的游戏认不出或认错，所以：
+- `engine/impacto/source-lock.json`：上游固定提交、补丁 SHA-256 及依赖/工具链版本锁定。
+- `engine/impacto/patches/`：补丁系列与维护流程（见 [`patches/README.md`](engine/impacto/patches/README.md)）。
+- `engine/impacto/host-apk/`：宿主 APK 源码、资源、Gradle 与 JVM 单测（见 [`host-apk/README.md`](engine/impacto/host-apk/README.md)）。
+- `engine/impacto/host-build/`：上游构建与依赖锁定 CMake 配置。
+- `engine/impacto/profiles.json`：可启动 profile 清单与 TYN 识别规则（打入 `assets/tyn/profiles.json`）。
+- `tools/impacto/`：补丁导出/应用、上游校验、`test-*.py`、profile 快照、开发/正式构建脚本；`tools/impacto/sg0/` 存放 S;G0 原版界面 Ghidra 反编译机械翻译脚本与修正表（生成文件不手改，修正写入 `phone_fixes.py`）；`tools/impacto/mo6tw-pc/` 与 `tools/impacto/sghd/` 存放对应游戏工具。
+- `docs/`：活跃指南（`porting-guide.md`、`debug-mode.md`）与单作适配记录（`steins-gate-steam-sghd.md`、`steins-gate-0-steam.md`）。
+- `.github/workflows/`：`impacto-host-tools.yml`（工具/补丁/快照 CI）、`impacto-host-release.yml`（正式签名发布）。
 
-- **新增 profile 时同时写 `detect`**：`allOf` 是游戏目录里必须存在的条目，按引擎实际打开的路径写，**精确大小写**，相对游戏目录、最多一层子目录、不含 `.`／`..`／空段；语言变体用 `variantOf` 归组，各自的文本档写在 `textArchive`（同样必须存在）。`ImpactoRequest.PROFILES` 要同步。
-- **`unsupportedLayouts`** 列「像 MAGES. 但没有 profile 全部命中」的布局（不区分大小写），主应用把这样的目录列为「暂不支持」并用 `tryProfile` 尝试运行；`tryProfile` 必须是现有 profile，选同一代引擎、同一档案格式里最接近的。每条至少两个档案（`script.cpk`、`system.mpk` 这类单个档名其他用 CRI 档案的游戏也有），第二层条目必须是文件。
-- **只做向后兼容的改动**：已发布的主应用会读这份文件。不改既有字段的含义与类型，只加可选字段；主应用遇到任何不合格式的内容会整份放弃、退回它的内置目录表。
-- 改动后跑 `python -I tools/impacto/test-profiles.py`（检查格式、`tryProfile`、路径规则）；主应用仓库的 `tools/impacto/check-game-catalog.py --host-profiles` 用它核对主应用内置目录表里的 Windows／Steam 版条目。
-- 主应用不需要为宿主新增的 profile 发版即可识别，但主应用内置的目录表（宿主没有这份资产时使用）只在主应用仓库里更新。
+## 6. 按改动范围检查与交付
 
-## 仓库导航
+所有命令在仓库根目录执行，退出码均须为 `0`，未运行的检查须说明原因。
 
-- `engine/impacto/source-lock.json`：上游固定提交与补丁系列完整性记录。
-- `engine/impacto/patches/`：补丁系列与维护流程。
-- `engine/impacto/host-apk/`：宿主 APK（Java 入口、设置合并、屏幕按键）；`host-build/`：构建配置。
-- `engine/impacto/profiles.json`：可启动 profile 清单与识别规则（打包为宿主资产 `tyn/profiles.json`），见上节。
-- `tools/impacto/`：构建、补丁导出／应用、校验与测试脚本；`docs/`：专题文档（如 `steins-gate-steam-sghd.md`、`steins-gate-0-steam.md`）。
-- 游戏支持程度和版本范围见 [README](README.md#支持的游戏)。旧游戏的数据以后不一定还在，改动共用代码时按「不依赖游戏数据的回归」检查。
-- `tools/impacto/sg0/`：S;G0 的原版界面模块（手机、系统菜单、存档、CONFIG、BACKLOG、TIPS、EXTRA）用 Ghidra 反编译后机械翻译成 C++ 的脚本与修正表。原版模块很大、手写移植容易出错时可以照这个做法；生成文件不手改，修正记在 `phone_fixes.py`。
+| 改动范围 | 必做检查 |
+| --- | --- |
+| 仅改文档 | 核对相对路径、标题锚点与示例参数，运行 `git diff --check` 与 `git diff --cached --check` |
+| 只改 `profiles.json` 识别规则 | `python -I tools/impacto/test-profiles.py`；在设备上用 TYN 扫描目标目录与易混淆目录并启动验证 |
+| 改宿主 Java / 清单 / 资源（`host-apk/`） | `check-host-manifest.py`、`test-check-host-manifest.py`、Gradle JVM 单测（`-PimpactoHostOnly=true`）；涉及运行行为时构建 APK 并在设备上验证 |
+| 改 `tools/impacto/` 或工作流 | 运行全套 Python 工具测试、Shell 语法检查与 CMake 依赖锁定检查（对齐 `impacto-host-tools.yml`） |
+| 改补丁系列或同步上游 | 导出补丁 → 全套静态与补丁测试 → 干净检出应用补丁并校验 → `test-profiles.py --source`（含快照比对）→ 构建 APK 并在设备上做手机/平板回归 |
 
-## 检查与提交
+### 标准校验命令
 
-- 改补丁后：导出 → `python tools/impacto/test-patch-series.py`、`verify-upstream.py --series-only`、`test-profiles.py`（需要补丁后检出，含 profile 快照比对），以及 `tools/impacto/` 下与改动相关的 `test-*.py`；CI 工作流 `impacto-host-tools.yml` 跑同一组检查。
-- 改宿主 Java 或打包内容后：Gradle 构建，并在设备上验证。
-- 改 `profiles.json` 后：`test-profiles.py`，并用主应用在设备上扫描一次确认识别结果。
-- 只改文档时：复核链接、路径和示例参数，运行 `git diff --check`。
-- 文件 UTF-8 无 BOM、LF 换行（`.gitattributes`；补丁目录关闭换行转换）。
-- 提交类型前缀小写英文（`feat:`、`fix:`、`docs:`、`build:` 等），一个提交一类改动。功能变化同步更新 CHANGELOG、相关 `docs/` 和 `profiles.json`；README 只写用户需要的入口、约定与当前支持情况，验证过程与细节写进 CHANGELOG 或 `docs/`，不堆在 README 里。
-- 不要擅自推送、开 PR 或发布；发布只走 `impacto-host-release` 工作流，始终用同一把签名密钥。
+```bash
+# 1. 静态、Manifest、补丁系列与工具测试（无需上游克隆）
+python -I tools/impacto/check-host-manifest.py
+python -I tools/impacto/test-check-host-manifest.py
+python -I tools/impacto/test-upstream-integrity.py
+python -I tools/impacto/test-patch-series.py
+python -I tools/impacto/test-git-environment.py
+python -I tools/impacto/test-build-preflight.py
+python -I tools/impacto/test-stage-upstream.py
+python -I tools/impacto/verify-upstream.py --series-only
+python -I tools/impacto/test-profiles.py
+
+# 2. 干净上游检出上的补丁重放与 profile 快照比对
+python -I tools/impacto/apply-patches.py --source "$VERIFY_TREE"
+python -I tools/impacto/verify-upstream.py --patched --source "$VERIFY_TREE"
+python -I tools/impacto/test-profiles.py --source "$VERIFY_TREE"
+
+# 3. 宿主 JVM 单测（无需编译 libimpacto.so）
+./gradlew -p engine/impacto/host-apk :app:testDebugUnitTest \
+  -PimpactoSource="$VERIFY_TREE" -PimpactoHostOnly=true
+```
+
+### 提交与交付规则
+
+- 提交信息使用小写英文类型前缀（`feat:`、`fix:`、`docs:`、`build:`、`chore:` 等），一次提交聚焦一类改动。
+- 功能或兼容性变更同步更新 `CHANGELOG.md`、相关 `docs/` 与 `profiles.json`；`README.md` 只保留玩家入口、契约与当前支持结论，验证过程与细节写入 `CHANGELOG.md` 或 `docs/`。
+- 交付汇报写明改动内容、依据、已跑检查与结果、未验证范围及遗留风险。
+- 除用户明确授权外，不得擅自 `git push`、提 PR、合并或发版；正式发布统一走 `impacto-host-release.yml` 并始终使用同一把签名密钥。
