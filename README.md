@@ -16,7 +16,7 @@
 - **上游代码只能以补丁形式修改**：本仓库不包含、也不直接改上游源码；兼容性改动只存在于补丁系列，由补丁分支导出，不手改。
 - **补丁要能跟随上游**：优先新增文件，对上游文件只做最小挂接，改通用行为必须向后兼容；定期同步上游，冲突在补丁分支上解决。
 - 宿主自己的代码（`engine/impacto/host-apk/`、`tools/impacto/`、文档）可以直接修改。
-- 给 PC 版补的界面还原原版（布局、美术与交互取自原版数据），不自行设计。
+- 适配按原版逐项对照界面、动画、文字、输入、存档和专属玩法。换挂载、能加载 Lua 或能到标题属于基础验证。
 
 完整规范见 [`AGENTS.md`](AGENTS.md)。
 
@@ -31,16 +31,27 @@
 
 可启动的 profile 及其目录识别规则见 [`engine/impacto/profiles.json`](engine/impacto/profiles.json)。
 
+**实验**表示只验证了启动或初步运行。**部分**表示已验证游戏内流程，仍有缺口或待验。**完整**表示在所列版本和范围内，原版组件和正常游玩流程均已对照验收。「未验证」用于缺少宿主运行证据的 profile。
+
 | profile | 游戏 | 状态 |
 | --- | --- | --- |
-| `mo6tw-pc`、`mo6tw-pc-zhs`、`mo6tw-pc-zht` | Windows／Steam 版 Memories Off 6 T-Wave（日／简／繁） | 能进游戏、对话、存读档（真机与模拟器）；选项、百科、返回标题确认框没有界面 |
-| `sg-pc` | Steam 版 STEINS;GATE（宿主 0.3.0 起，**已适配完成**，需要宿主 0.4.3） | 原版英文与汉化数据都能从头玩到真结局：标题、系统菜单、存读档、CONFIG、HELP、TIPS、消息框、手机（邮件、电话、用词回复、通讯录、附件）、时间跳跃的翻牌钟、世界线变动的色调，以及 EXTRA 的 CLEAR LIST／CG／SOUND／MOVIE 都按原版 Game.exe 还原；全部视频直接用游戏原文件播放：Bink 1 由 FFmpeg 解码，Bink 2（世界线变动的辉光管动画、标题、时间跳跃背景、闪电等带透明通道的叠加）由内置的 libbink2 解码，不需要任何转换。验证在 MuMu 模拟器上完成，真机未测（详见 [`docs/steins-gate-steam-sghd.md`](docs/steins-gate-steam-sghd.md)） |
-| `sg0-pc` | Steam 版 STEINS;GATE 0（宿主 0.4.4 起，**已适配**） | 标题、剧情、手机（RINE、Amadeus 来电）、右键系统菜单、存读档（含手机状态）、CONFIG、BACKLOG、TIPS、系统确认框，以及 EXTRA 的 CLEAR LIST／CG／SOUND／MOVIE 都按原版 Game.exe 还原，视频直接用游戏原文件（Bink 2）。需要支持 `noneOf` 的主应用才能识别。验证在 MuMu 模拟器上完成，真机未测（详见 [`docs/steins-gate-0-steam.md`](docs/steins-gate-0-steam.md)） |
+| `mo6tw-pc`、`mo6tw-pc-zhs`、`mo6tw-pc-zht` | 秋之回忆 6 ～三角波澜～ / Memories Off 6 ~T-Wave~ / メモリーズオフ6 ～T-wave～（Windows／Steam PC 版，提供日／简／繁 profile） | **部分**。简体 profile 有真机与 MuMu 的对话、存读档记录。部分菜单沿用 PS3 布局近似，选项、百科和返回标题确认框缺界面，附加内容有占位，自有存档格式不读 Steam 存档。0.4.8 的 PC 样本在 MuMu 到标题，开场报告编码不支持。详见 [变更记录](CHANGELOG.md)。 |
+| `sg-pc` | 命运石之门 / STEINS;GATE / シュタインズ・ゲート（Steam PC 英文原版、2018 简体汉化，宿主 0.4.3 起覆盖 EXTRA） | **部分，已验证真结局和主要原版流程**。MuMu 有手机邮件／电话分歧、时间跳跃、系统画面与 EXTRA 的验证记录。存档界面细节仍有近似，标题子菜单触屏返回有缺陷，真机未测。原版 Bink 1／2 视频直接播放。详见 [SG 适配记录](docs/steins-gate-steam-sghd.md)。 |
+| `sg0-pc` | 命运石之门 0 / STEINS;GATE 0 / シュタインズ・ゲート ゼロ（Steam PC 版＋简体中文脚本，宿主 0.4.4 起） | **部分，主要原版组件已移植**。MuMu 验证了主要系统画面、EXTRA、RINE、Amadeus 来电、含手机状态的存读档与 B 线结局。仍有标题装饰、菜单系统音效和触屏返回等缺口，未验全部路线与真机。原版 Bink 2 视频直接播放。扫描需要支持 `noneOf` 的 TYN。详见 [SG0 适配记录](docs/steins-gate-0-steam.md)。 |
 | `chlcc`、`cclcc`、`cclcc-switch`、`mo6tw`、`darling`、`dash`、`rne` | 上游 impacto 自带 | 未在本宿主上逐一验证 |
+
+## 怎么适配新游戏
+
+1. 锁定发行版和语言，列出原版组件，从游戏资源、剧本和原版运行中取证。
+2. 对照原版复用已有实现或补齐差异，在 impacto 补丁分支提交并导出；登记 profile 和扫描规则。
+3. 跑补丁、识别规则和 profile 快照检查，打开发包，在 TYN 里扫描、启动，并打开调试模式定位场景。
+4. 关闭调试重启，按原版验证界面、交互和持久化流程，记录测试版本、证据、缺陷和平台例外。
+
+具体命令、SG0 的 RINE 实例和可填写的验收清单见 [适配实操指南](docs/porting-guide.md)。
 
 ## 与 Tyranor Next 的约定
 
-两边各持一份，改动必须同步：
+宿主和主应用遵守同一套启动契约。兼容现有资产格式的 profile 更新随宿主交付，由已支持相应字段的 TYN 读取。
 
 | 项 | 值 |
 | --- | --- |
