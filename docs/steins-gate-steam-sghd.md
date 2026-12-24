@@ -95,7 +95,7 @@ S;G 的系统菜单、存档画面复用 memo06 PC 已经在用的类，profile 
   读你自己提取的 `FONT.PNG`，按墨迹右边缘加 3 像素给 id 1..226 生成字宽（空格 16，其余 48），写成 `profiles/sg-pc/font-widths.lua`。
 - 引擎只在「非字母」处断行；`charset.lua` 里把两份拉丁字母和数字标成 `Alphabet`，否则单词会从中间断开（`asph|alt`）。
 - 日志：S;G 的脚本通过 `MesRev`（`Unk0110` 的模式 0..5）和系统循环里对 `PADcustom[12]` 的 `KeyOnJump` 轮询来打开日志，而引擎的向下轻扫只合成 F2 键，
-  所以 `UpdatePADInput` 在 SGHD 下对向下轻扫／滚轮另外抬起 `PADcustom[12]`；`InstMesRev` 的显示／隐藏原来只对 MO6TW／MO6TWPC 调用，现在 SGHD 也调用。
+  所以 `UpdatePADInput` 在 SGHD 下对向下轻扫／向下滚轮另外抬起 `PADcustom[12]`；`InstMesRev` 的显示／隐藏原来只对 MO6TW／MO6TWPC 调用，现在 SGHD 也调用。
 
 ## 接入（Tyranor Next）
 
