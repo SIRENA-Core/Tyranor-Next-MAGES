@@ -17,10 +17,10 @@ tips and the share of seen CGs.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index b2194f375413cfff49341686a87cc84eca84b3b6..a76b614f99036321e8e9f82a9954315ddb2d27f4 100644
+index f4b1605869e901a3cb7d58de2552dfb35dc8c21f..3d68be64bbccd0ecf3899c7b8a7d0cd25a83bfdc 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -275,6 +275,10 @@ set(Impacto_Src
+@@ -280,6 +280,10 @@ set(Impacto_Src
      src/games/sghd/phonescreens3.cpp
      src/games/sghd/timeleap.cpp
      src/games/sghd/movielibrary.cpp
@@ -67,7 +67,7 @@ index df7ffc777196bc38366ebf92857d79bb94ddf03d..13f07e604eb5e8aba85b3f92a3f90a57
          Path = { Mount = "system", Id = 13 },
          DesignWidth = 3072,
 diff --git a/src/game.cpp b/src/game.cpp
-index eda6602f841078f15218a6965599eab18c1e9ebe..b652147922886c7d071d974dba996e9f61c7c8d3 100644
+index f694322ac53b1d2ff138566daffef2a153f1cce5..6348dd911bbd1a60fa8ed369139623b50cde8e23 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,4 +1,7 @@
@@ -78,7 +78,7 @@ index eda6602f841078f15218a6965599eab18c1e9ebe..b652147922886c7d071d974dba996e9f
  #include "game.h"
  
  #include "text/dialoguepage.h"
-@@ -788,6 +791,9 @@ void Render() {
+@@ -789,6 +792,9 @@ void Render() {
    // original (0x43cca0), over the title menu
    if (Profile::GameSpecific::GameSpecificType == UI::GameSpecificType::SGHD) {
      SGHD::MovieLibrary::Render();

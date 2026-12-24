@@ -23,10 +23,10 @@ the three background tint reads. ReportsSaveErrors() is deliberately not extende
 exists SaveSystem::LoadSystemData reports OK for SGHD (the startup script treats Failed as fatal).
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 26bd2974b1cb6db73f19ec79c1c89fe2a97e9f35..be5017afd155a579388e6e7a865ed7933f1a2579 100644
+index 099b27c5f64c88baf7106fdecfa9f1ec8332ac2c..8b9ba87aab8700c7f288fd8c5f5f9736b3b131f3 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -766,6 +766,7 @@ set(Impacto_Header
+@@ -773,6 +773,7 @@ set(Impacto_Header
      src/vm/opcodetables_mo6twpc.h
      src/vm/opcodetables_rne.h
      src/vm/opcodetables_sgps3.h
@@ -79,10 +79,10 @@ index 5b478964d7b70ed22909e45e553a1b2ff85171fb..8bfa04580a9522784eb44fa56f7e6591
  
  void SaveThumbnailData() {
 diff --git a/src/vm/inst_dialogue.cpp b/src/vm/inst_dialogue.cpp
-index 15afbc1cd521398bd45c6297f2841e8f90752527..3df65607e9960aa60ebe05ca0afc972bf53a5f44 100644
+index 2b4b84b10e5c8c469b50c7a0d0cfdc0af5105b05..c7b93ee039cf8a75287aa0587762d728ae702bb3 100644
 --- a/src/vm/inst_dialogue.cpp
 +++ b/src/vm/inst_dialogue.cpp
-@@ -954,6 +954,7 @@ VmInstruction(InstSel) {
+@@ -955,6 +955,7 @@ VmInstruction(InstSel) {
            Profile::Vm::GameInstructionSet == InstructionSet::CC ||
            Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO8 ||
@@ -90,7 +90,7 @@ index 15afbc1cd521398bd45c6297f2841e8f90752527..3df65607e9960aa60ebe05ca0afc972b
            Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC) {
          PopUint16(savepointid);
          // SF_MESSAVEPOINT_SSP + dialog page's field 5 in decompile?
-@@ -1139,6 +1140,7 @@ VmInstruction(InstNameID) {
+@@ -1140,6 +1141,7 @@ VmInstruction(InstNameID) {
            Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO8 ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC ||
@@ -98,7 +98,7 @@ index 15afbc1cd521398bd45c6297f2841e8f90752527..3df65607e9960aa60ebe05ca0afc972b
            Profile::Vm::GameInstructionSet == InstructionSet::CHN) {
          PopLocalLabel(namePlateDataBlock);
          Sc3Stream namePlateData(
-@@ -1174,6 +1176,7 @@ VmInstruction(InstTips) {
+@@ -1175,6 +1177,7 @@ VmInstruction(InstTips) {
            ScriptGetLabelAddress(thread->ScriptBufferId, tipsLabelNum);
        if (Profile::Vm::GameInstructionSet == InstructionSet::MO8 ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC ||
@@ -107,10 +107,10 @@ index 15afbc1cd521398bd45c6297f2841e8f90752527..3df65607e9960aa60ebe05ca0afc972b
          PopLocalLabel(tipsDataAdr1);
          (void)tipsDataAdr1;
 diff --git a/src/vm/inst_misc.cpp b/src/vm/inst_misc.cpp
-index a6869e04ea7b57de38e6fe4c3363bbf01dc5ad0b..762f91df5b763b331baeadb498e72262d674807f 100644
+index b8f34ce3c563f1c1aca86dc2fb71a8bd2e18e754..896e4fe88fa55b2a67ee1f8ab3e9b6ca721ea1a2 100644
 --- a/src/vm/inst_misc.cpp
 +++ b/src/vm/inst_misc.cpp
-@@ -561,6 +561,7 @@ VmInstruction(InstTitleMenuNew) {
+@@ -556,6 +556,7 @@ VmInstruction(InstTitleMenuNew) {
            break;
          case InstructionSet::LCCSwitch:
          case InstructionSet::CC:
@@ -224,7 +224,7 @@ index 0000000000000000000000000000000000000000..78916c34fa58c2df04f842fe2ae5e39b
 +
 +}  // namespace Impacto
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index ba502d15706f64f9cf0f3dc30c6cb5f331065967..918c49b982a323e780f784b47005e7e9d4a16719 100644
+index 0f42757fd51df39cb5cd452188d8fc36b9a883ea..07310942e2810e1273c79b7983b416ec2e36b1b0 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
 @@ -1028,7 +1028,8 @@ VmInstruction(InstMSinit) {

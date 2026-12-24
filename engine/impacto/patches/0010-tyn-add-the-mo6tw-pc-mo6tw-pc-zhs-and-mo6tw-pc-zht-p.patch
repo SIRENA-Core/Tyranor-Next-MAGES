@@ -21,10 +21,10 @@ SW_MESWIN0TYPE/SW_MESMODE0 are moved 60 down because the common layout's
 scriptvars.lua).
 
 diff --git a/gamedefinitions.lua b/gamedefinitions.lua
-index c091eb807428eb68ee8c5d06e271b966864ced42..264bcbd45ec52bf90bbb81533843fea806338f0f 100644
+index f954a19ce3f115b12d54452639658d681e5bbf22..663c308987217ad08539200e1f13ac50278b974e 100644
 --- a/gamedefinitions.lua
 +++ b/gamedefinitions.lua
-@@ -40,6 +40,24 @@ root.GameDefinitions = {
+@@ -42,6 +42,24 @@ root.GameDefinitions = {
      LauncherOrderId = 6,
      GameProfile = root.BasePaths.RootProfilesDir .. "/mo6tw/game.lua",
    },

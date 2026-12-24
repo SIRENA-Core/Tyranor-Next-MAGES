@@ -32,10 +32,10 @@ Backspace returns to the title / system menu, the screen can be reopened, a chan
 mo6tw-pc-zhs title, new game and system menu unchanged.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index be5017afd155a579388e6e7a865ed7933f1a2579..4a6245fa925823bc163812587a357739315bbcd1 100644
+index 8b9ba87aab8700c7f288fd8c5f5f9736b3b131f3..eadcf8ead2132bb713ef772ef4bb94d6efbed5da 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -167,6 +167,7 @@ set(Impacto_Src
+@@ -170,6 +170,7 @@ set(Impacto_Src
      src/profile/games/mo6tw/titlemenu.cpp
      src/profile/games/mo6tw/savemenu.cpp
      src/profile/games/mo6twpc/savemenu.cpp
@@ -43,7 +43,7 @@ index be5017afd155a579388e6e7a865ed7933f1a2579..4a6245fa925823bc163812587a357739
      src/profile/games/mo6tw/optionsmenu.cpp
      src/profile/games/mo6tw/tipsmenu.cpp
      src/profile/games/mo6tw/clearlistmenu.cpp
-@@ -256,6 +257,7 @@ set(Impacto_Src
+@@ -261,6 +262,7 @@ set(Impacto_Src
      src/games/mo8/titlemenu.cpp
      src/games/mo8/systemmenu.cpp
      src/games/mo8/optionsmenu.cpp
@@ -51,7 +51,7 @@ index be5017afd155a579388e6e7a865ed7933f1a2579..4a6245fa925823bc163812587a357739
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -546,6 +548,7 @@ set(Impacto_Header
+@@ -551,6 +553,7 @@ set(Impacto_Header
      src/profile/games/mo6tw/titlemenu.h
      src/profile/games/mo6tw/savemenu.h
      src/profile/games/mo6twpc/savemenu.h
@@ -59,7 +59,7 @@ index be5017afd155a579388e6e7a865ed7933f1a2579..4a6245fa925823bc163812587a357739
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -627,6 +630,7 @@ set(Impacto_Header
+@@ -634,6 +637,7 @@ set(Impacto_Header
      src/games/mo8/titlemenu.h
      src/games/mo8/systemmenu.h
      src/games/mo8/optionsmenu.h

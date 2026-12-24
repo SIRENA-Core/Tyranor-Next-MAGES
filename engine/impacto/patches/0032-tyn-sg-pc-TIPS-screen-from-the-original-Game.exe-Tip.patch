@@ -32,10 +32,10 @@ opens with its 【New】 header, a tip shows its number, name, second line, labe
 Back returns to the categories and closes the screen.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index d6fc446249923a87e31ca41dcada29114661b2e2..788c630166fb5cdeacf94acc52d4a8352a72b6a2 100644
+index 4ecd9ed7e2368ea3dff54d9215360196de0377c0..245db701db00b6e471147b8114409a273a6b481d 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -171,6 +171,7 @@ set(Impacto_Src
+@@ -174,6 +174,7 @@ set(Impacto_Src
      src/profile/games/sghd/helpmenu.cpp
      src/profile/games/sghd/titlemenu.cpp
      src/profile/games/sghd/sysmesbox.cpp
@@ -43,7 +43,7 @@ index d6fc446249923a87e31ca41dcada29114661b2e2..788c630166fb5cdeacf94acc52d4a835
      src/profile/games/mo6tw/optionsmenu.cpp
      src/profile/games/mo6tw/tipsmenu.cpp
      src/profile/games/mo6tw/clearlistmenu.cpp
-@@ -264,6 +265,8 @@ set(Impacto_Src
+@@ -269,6 +270,8 @@ set(Impacto_Src
      src/games/sghd/helpmenu.cpp
      src/games/sghd/titlemenu.cpp
      src/games/sghd/sysmesbox.cpp
@@ -52,7 +52,7 @@ index d6fc446249923a87e31ca41dcada29114661b2e2..788c630166fb5cdeacf94acc52d4a835
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -558,6 +561,7 @@ set(Impacto_Header
+@@ -563,6 +566,7 @@ set(Impacto_Header
      src/profile/games/sghd/helpmenu.h
      src/profile/games/sghd/titlemenu.h
      src/profile/games/sghd/sysmesbox.h
@@ -60,7 +60,7 @@ index d6fc446249923a87e31ca41dcada29114661b2e2..788c630166fb5cdeacf94acc52d4a835
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -643,6 +647,8 @@ set(Impacto_Header
+@@ -650,6 +654,8 @@ set(Impacto_Header
      src/games/sghd/helpmenu.h
      src/games/sghd/titlemenu.h
      src/games/sghd/sysmesbox.h
@@ -1176,10 +1176,10 @@ index f79bc3f1bac5bb2c87485f3b348f6065d343fd23..ef429e60c3e37e95350257261979c8c9
  enum class ClearListMenuType : int {
    None,
 diff --git a/src/vm/inst_dialogue.cpp b/src/vm/inst_dialogue.cpp
-index 9f1cba1fde39d3efdf4933508858defc75c585f9..94fcdb411f5b63a2399cf5579dc9127af1e66602 100644
+index 0f172e4af49e5e5ff46304a269088349d48a1e9d..b807e434b44fba73e2d232ad1c640f1aefd78e18 100644
 --- a/src/vm/inst_dialogue.cpp
 +++ b/src/vm/inst_dialogue.cpp
-@@ -1181,7 +1181,7 @@ VmInstruction(InstTips) {
+@@ -1182,7 +1182,7 @@ VmInstruction(InstTips) {
            Profile::Vm::GameInstructionSet == InstructionSet::SGHD ||
            Profile::Vm::GameInstructionSet == InstructionSet::CHN) {
          PopLocalLabel(tipsDataAdr1);

@@ -14,10 +14,10 @@ leaving, so the script goes back to the title.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index ee8fb78d8f464f43bcdb1781e9395356c28f9faa..b2194f375413cfff49341686a87cc84eca84b3b6 100644
+index 2077aaef8ffcf9ea07abf1cf4c5f5d707f0b2ddf..f4b1605869e901a3cb7d58de2552dfb35dc8c21f 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -274,6 +274,7 @@ set(Impacto_Src
+@@ -279,6 +279,7 @@ set(Impacto_Src
      src/games/sghd/phonescreens2.cpp
      src/games/sghd/phonescreens3.cpp
      src/games/sghd/timeleap.cpp
@@ -43,7 +43,7 @@ index ebd853c2c265393a694d829551c62a67a1b5318a..df7ffc777196bc38366ebf92857d79bb
          Path = { Mount = "system", Id = 16 },
          DesignWidth = 3072,
 diff --git a/src/game.cpp b/src/game.cpp
-index d35ec79286e08361c86e4e9e63f87c2677636aa4..eda6602f841078f15218a6965599eab18c1e9ebe 100644
+index 1b2e5ab310e0ace99331f9f310f71794c1df8e0f..f694322ac53b1d2ff138566daffef2a153f1cce5 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -1,3 +1,4 @@
@@ -51,7 +51,7 @@ index d35ec79286e08361c86e4e9e63f87c2677636aa4..eda6602f841078f15218a6965599eab1
  #include "game.h"
  
  #include "text/dialoguepage.h"
-@@ -783,6 +784,11 @@ void Render() {
+@@ -784,6 +785,11 @@ void Render() {
        }
      }
    }

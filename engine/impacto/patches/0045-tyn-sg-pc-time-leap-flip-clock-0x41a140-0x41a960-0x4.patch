@@ -14,10 +14,10 @@ frame of all time leaps of the script table.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 2b956530b8d69671054f972a103b9ee46b53dd3d..ee8fb78d8f464f43bcdb1781e9395356c28f9faa 100644
+index 0f1ff1e3deafe46a898593bf556938c0cf1e78b1..2077aaef8ffcf9ea07abf1cf4c5f5d707f0b2ddf 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -273,6 +273,7 @@ set(Impacto_Src
+@@ -278,6 +278,7 @@ set(Impacto_Src
      src/games/sghd/phonescreens.cpp
      src/games/sghd/phonescreens2.cpp
      src/games/sghd/phonescreens3.cpp

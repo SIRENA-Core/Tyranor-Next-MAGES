@@ -10,10 +10,10 @@ SW_SAVEERRORCODE, as they already do for CC/CHLCC) and src/vm/inst_system.cpp
 (AutoSave(3) persists the quick save, the PC scripts never write it).
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 9434c8addcfc35321447b537c45e484ad488ab4d..26bd2974b1cb6db73f19ec79c1c89fe2a97e9f35 100644
+index b3d7ce96c0350900e99040afceeab9464932beda..099b27c5f64c88baf7106fdecfa9f1ec8332ac2c 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -166,6 +166,7 @@ set(Impacto_Src
+@@ -169,6 +169,7 @@ set(Impacto_Src
      src/profile/games/mo6tw/systemmenu.cpp
      src/profile/games/mo6tw/titlemenu.cpp
      src/profile/games/mo6tw/savemenu.cpp
@@ -21,7 +21,7 @@ index 9434c8addcfc35321447b537c45e484ad488ab4d..26bd2974b1cb6db73f19ec79c1c89fe2
      src/profile/games/mo6tw/optionsmenu.cpp
      src/profile/games/mo6tw/tipsmenu.cpp
      src/profile/games/mo6tw/clearlistmenu.cpp
-@@ -240,9 +241,11 @@ set(Impacto_Src
+@@ -245,9 +246,11 @@ set(Impacto_Src
      src/games/mo6tw/systemmenu.cpp
      src/games/mo6tw/titlemenu.cpp
      src/games/mo6tw/savemenu.cpp
@@ -33,7 +33,7 @@ index 9434c8addcfc35321447b537c45e484ad488ab4d..26bd2974b1cb6db73f19ec79c1c89fe2
      src/games/mo6tw/tipssystem.cpp
      src/games/mo6tw/clearlistmenu.cpp
      src/games/mo6tw/moviemenu.cpp
-@@ -542,6 +545,7 @@ set(Impacto_Header
+@@ -547,6 +550,7 @@ set(Impacto_Header
      src/profile/games/mo6tw/systemmenu.h
      src/profile/games/mo6tw/titlemenu.h
      src/profile/games/mo6tw/savemenu.h
@@ -41,7 +41,7 @@ index 9434c8addcfc35321447b537c45e484ad488ab4d..26bd2974b1cb6db73f19ec79c1c89fe2
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -608,6 +612,8 @@ set(Impacto_Header
+@@ -615,6 +619,8 @@ set(Impacto_Header
      src/games/mo6tw/systemmenu.h
      src/games/mo6tw/titlemenu.h
      src/games/mo6tw/savemenu.h
@@ -1703,10 +1703,10 @@ index 8f7e70edc90445e06303c7832098a9028895ef02..6745afd76cd406b861506ef374aa01e9
  enum class SysMesBoxType : int {
    None,
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index b643288f2c9260d135471df09e1f15fd65669237..ba502d15706f64f9cf0f3dc30c6cb5f331065967 100644
+index e75b365e7fcf2c021aa96c15fc8c1a2b9e6d15e7..0f42757fd51df39cb5cd452188d8fc36b9a883ea 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
-@@ -1279,6 +1279,15 @@ VmInstruction(InstAutoSave) {
+@@ -1285,6 +1285,15 @@ VmInstruction(InstAutoSave) {
        }
        SaveSystem::SetQSavedOnCurrentLine(true);
        SetFlag(SF_AUTOSAVEENABLE, 0);

@@ -28,10 +28,10 @@ on Cancel closes the box, EXIT GAME dims the screen and no longer crashes the sc
 unchanged.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 137b60ef77c52b044a5bc80a77701fea7cecae3e..d6fc446249923a87e31ca41dcada29114661b2e2 100644
+index f6f9b3c70efa574cfaa914e7d11be8ce7e358f04..4ecd9ed7e2368ea3dff54d9215360196de0377c0 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -170,6 +170,7 @@ set(Impacto_Src
+@@ -173,6 +173,7 @@ set(Impacto_Src
      src/profile/games/sghd/optionsmenu.cpp
      src/profile/games/sghd/helpmenu.cpp
      src/profile/games/sghd/titlemenu.cpp
@@ -39,7 +39,7 @@ index 137b60ef77c52b044a5bc80a77701fea7cecae3e..d6fc446249923a87e31ca41dcada2911
      src/profile/games/mo6tw/optionsmenu.cpp
      src/profile/games/mo6tw/tipsmenu.cpp
      src/profile/games/mo6tw/clearlistmenu.cpp
-@@ -262,6 +263,7 @@ set(Impacto_Src
+@@ -267,6 +268,7 @@ set(Impacto_Src
      src/games/sghd/optionsmenu.cpp
      src/games/sghd/helpmenu.cpp
      src/games/sghd/titlemenu.cpp
@@ -47,7 +47,7 @@ index 137b60ef77c52b044a5bc80a77701fea7cecae3e..d6fc446249923a87e31ca41dcada2911
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -555,6 +557,7 @@ set(Impacto_Header
+@@ -560,6 +562,7 @@ set(Impacto_Header
      src/profile/games/sghd/optionsmenu.h
      src/profile/games/sghd/helpmenu.h
      src/profile/games/sghd/titlemenu.h
@@ -55,7 +55,7 @@ index 137b60ef77c52b044a5bc80a77701fea7cecae3e..d6fc446249923a87e31ca41dcada2911
      src/profile/games/mo6tw/optionsmenu.h
      src/profile/games/mo6tw/tipsmenu.h
      src/profile/games/mo6tw/clearlistmenu.h
-@@ -639,6 +642,7 @@ set(Impacto_Header
+@@ -646,6 +649,7 @@ set(Impacto_Header
      src/games/sghd/optionsmenu.h
      src/games/sghd/helpmenu.h
      src/games/sghd/titlemenu.h
@@ -547,7 +547,7 @@ index 50b9d3edfa8eec5246441b879fe51ac690fe7be2..0aefd9b299a3bcd7209d3315cc3aabcb
  
      TextMiddleY = EnsureGetMember<float>("TextMiddleY");
 diff --git a/src/ui/sysmesbox.cpp b/src/ui/sysmesbox.cpp
-index 4ab5d762873ef336c9721cdbe3a7fc541145d764..1216193f2c815c82e8d0d8904005c7c212822ddc 100644
+index 31e51e67323e18d97d6d2d23803dc2855224cf9d..cb4741ab2e05e21c90bec2eb7a7b3146a23f7dc1 100644
 --- a/src/ui/sysmesbox.cpp
 +++ b/src/ui/sysmesbox.cpp
 @@ -19,6 +19,12 @@ SysMesBox::SysMesBox() {
@@ -563,7 +563,7 @@ index 4ab5d762873ef336c9721cdbe3a7fc541145d764..1216193f2c815c82e8d0d8904005c7c2
  void SysMesBox::Show() {
    MessageItems = std::make_unique<Widgets::Group>(this);
    ChoiceItems = std::make_unique<Widgets::Group>(this);
-@@ -71,18 +77,14 @@ void SysMesBox::Render() {}
+@@ -81,18 +87,14 @@ void SysMesBox::Render() {}
  
  void SysMesBox::AddMessage(Vm::BufferOffsetContext ctx) {
    Impacto::Vm::Sc3VmThread dummy;
@@ -584,7 +584,7 @@ index 4ab5d762873ef336c9721cdbe3a7fc541145d764..1216193f2c815c82e8d0d8904005c7c2
  
    SystemMessageTextParserInst.ParseString(Choices.emplace_back(), &dummy);
    if (Choices.back().Glyphs.empty()) {
-@@ -103,6 +105,7 @@ SysMesBox* SysMesBox::Push(uint32_t id) {
+@@ -113,6 +115,7 @@ SysMesBox* SysMesBox::Push(uint32_t id) {
    }
  
    std::unique_ptr<SysMesBox> box(Factory());
@@ -623,7 +623,7 @@ index c0bc0aef10d9500601135f84b36e835f33608798..f79bc3f1bac5bb2c87485f3b348f6065
  enum class TitleMenuType : int {
    None,
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index 918c49b982a323e780f784b47005e7e9d4a16719..3044f00a9a40ae514aeb4691db800b62acb42c58 100644
+index 07310942e2810e1273c79b7983b416ec2e36b1b0..c56ad549b9cb7614eda3152034290798c64ee977 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
 @@ -722,6 +722,14 @@ VmInstruction(InstSystemMes) {

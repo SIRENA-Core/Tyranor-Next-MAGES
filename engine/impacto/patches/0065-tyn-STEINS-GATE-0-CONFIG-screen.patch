@@ -28,10 +28,10 @@ the four pages; dragging the BGM slider and switching voice skip change the
 engine's settings and are still set when the screen is opened again.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index a5cbd26f92bc0cdc63e62bf0256c0e4e3966a81f..1fba50e0c45257389afe4cca2897e2d925a521e6 100644
+index ecc8b95394313e3d113ae4ad43277aaea50cacb7..4026975640b000a4ce16c57d9daa9fe203c66f8a 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -287,6 +287,7 @@ set(Impacto_Src
+@@ -292,6 +292,7 @@ set(Impacto_Src
      src/games/sg0/phoneshim.cpp
      src/games/sg0/sysmenu.cpp
      src/games/sg0/savemenu.cpp

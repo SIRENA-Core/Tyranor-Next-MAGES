@@ -31,10 +31,10 @@ TYN only.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 024297389974b87d4834710480dd80e78026df09..2b956530b8d69671054f972a103b9ee46b53dd3d 100644
+index 2251d4a672f1e7870f96d08180b4c120ea838510..0f1ff1e3deafe46a898593bf556938c0cf1e78b1 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -269,6 +269,7 @@ set(Impacto_Src
+@@ -274,6 +274,7 @@ set(Impacto_Src
      src/games/sghd/tipssystem.cpp
      src/games/sghd/phone.cpp
      src/games/sghd/phonerender.cpp
@@ -70,10 +70,10 @@ index 2a579ba8640968cc2400b1872ceb7f3755175f28..47ec4d26ad6398c8146783d47a26c7a3
      },
      ["Data"] = {
 diff --git a/src/game.cpp b/src/game.cpp
-index 39a1773950f0980ebbc7c2a46a9839fd5bd9fe92..465dd0e410c23d3629e2228913a8f48fe890c4a3 100644
+index 132ae9593199a8895b462f29439fce07371ca0a0..886744e149042d80409582d554d7196aa10a59eb 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -372,6 +372,7 @@ void UpdateSystem(float dt) {
+@@ -373,6 +373,7 @@ void UpdateSystem(float dt) {
      Vm::Interface::UpdatePADInput();
      Vm::Interface::UpdatePADHoldInput(updateInterval);
      Vm::Interface::UpdateKBHoldInput(updateInterval);

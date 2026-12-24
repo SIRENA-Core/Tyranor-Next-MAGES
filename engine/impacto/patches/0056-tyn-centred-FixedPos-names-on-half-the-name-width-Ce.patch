@@ -156,10 +156,10 @@ index ef39234fa37a3dedabc3db97a09b2024998503d6..3749bfec42bb169ac88242b0692e5c78
  inline bool HasSpeakerPortraits = false;
  inline float SpeakerPortraitBaseOffsetX = 250.0f;
 diff --git a/src/text/textparser.cpp b/src/text/textparser.cpp
-index 9ca1abf737a43b6dffcdbff5271ba3c989364901..69070d3c84407e129045064090a1ceea8987ea1c 100644
+index c5a5d359fdc3a9fe6846e108036245033cf58e5e..bbcf648c779846a48b8f2431c2b06f34243b728d 100644
 --- a/src/text/textparser.cpp
 +++ b/src/text/textparser.cpp
-@@ -476,6 +476,9 @@ void TextParser::FinishName() {
+@@ -480,6 +480,9 @@ void TextParser::FinishName() {
                          (Profile::Dialogue::NametagMiddleSprite.ScaledHeight() -
                           ModeInfo.NameGlyphSize.y) /
                              2.0f);

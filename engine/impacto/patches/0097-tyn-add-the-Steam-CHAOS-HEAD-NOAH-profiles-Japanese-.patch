@@ -12,10 +12,10 @@ Content-Transfer-Encoding: 8bit
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 
 diff --git a/gamedefinitions.lua b/gamedefinitions.lua
-index 77c482cccdd37fbf98ebb83364f074422ab0e3e1..22aac3dd00a869842ba9caa2acd89ac9b5dea695 100644
+index 41f519907d4dd321d503da0df4b11be65dcbd4d6..385fe65cf08b03afb6f3e34f5c9c4a8159c3cddd 100644
 --- a/gamedefinitions.lua
 +++ b/gamedefinitions.lua
-@@ -88,6 +88,16 @@ root.GameDefinitions = {
+@@ -90,6 +90,16 @@ root.GameDefinitions = {
      LauncherOrderId = 2,
      GameProfile = root.BasePaths.RootProfilesDir .. "/rne/game.lua",
    },

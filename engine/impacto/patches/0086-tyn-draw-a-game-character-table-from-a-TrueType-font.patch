@@ -11,10 +11,10 @@ Content-Transfer-Encoding: 8bit
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 2d877ba3ac0a22bbd4e593879c1a8b5de27a68fc..e50ff4623213406a190373f9ec95eff10684f484 100644
+index a92e58f2f256dc0fed6ca89de981aefa23c965f2..ab0a6228033d2562a2ef86f3d2f403c21f87eded 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -54,6 +54,7 @@ set(Impacto_Src
+@@ -57,6 +57,7 @@ set(Impacto_Src
      src/text/dialoguepage.cpp
  
      src/text/fonts/edgedetectedsinglevariablewidthsheetfont.cpp

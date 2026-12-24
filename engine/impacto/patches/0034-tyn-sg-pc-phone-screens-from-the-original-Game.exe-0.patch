@@ -39,10 +39,10 @@ subject, separator, text), settings, address book (Daru, PhoneWave, Faris, Mayur
 TYN only.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index b5a8bdcbeb957a09a7bc40aebc0736db64277348..024297389974b87d4834710480dd80e78026df09 100644
+index 98df18aa8db8604329bb032dc91932912e4c6584..2251d4a672f1e7870f96d08180b4c120ea838510 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -268,6 +268,10 @@ set(Impacto_Src
+@@ -273,6 +273,10 @@ set(Impacto_Src
      src/games/sghd/tipsmenu.cpp
      src/games/sghd/tipssystem.cpp
      src/games/sghd/phone.cpp
@@ -53,7 +53,7 @@ index b5a8bdcbeb957a09a7bc40aebc0736db64277348..024297389974b87d4834710480dd80e7
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -652,6 +656,7 @@ set(Impacto_Header
+@@ -659,6 +663,7 @@ set(Impacto_Header
      src/games/sghd/tipssystem.h
      src/games/sghd/phone.h
      src/games/sghd/phonestate.h

@@ -17,7 +17,7 @@ TYN only.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/src/game.cpp b/src/game.cpp
-index 465dd0e410c23d3629e2228913a8f48fe890c4a3..37155f35f748b7863e7ae02823a1c117745a236b 100644
+index 886744e149042d80409582d554d7196aa10a59eb..08dbf6c60075438e10cd3f9ab32337a25cfefee1 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -292,6 +292,7 @@ void UpdateGameState(float dt) {

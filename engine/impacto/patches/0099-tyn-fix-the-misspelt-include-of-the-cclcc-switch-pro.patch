@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 01:46:39 -0800
+Subject: [PATCH] tyn: fix the misspelt include of the cclcc-switch profile
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。上游 1b25e4e 之后的 profiles/cclcc-switch/game.lua 把 include 写成 inlcude，载入 profile 时 Lua 报错，CHAOS;CHILD LCC Switch 版无法启动。由 profile 快照检查发现；没有这个版本的游戏数据，未在设备上验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/profiles/cclcc-switch/game.lua b/profiles/cclcc-switch/game.lua
+index a15696bf650219443dec7e506560f783b9eda21c..5c21c600a77d0308391dc25b071a271aecb5988a 100644
+--- a/profiles/cclcc-switch/game.lua
++++ b/profiles/cclcc-switch/game.lua
+@@ -59,7 +59,7 @@ include(root.BasePaths.RootProfilesDir .. '/common/charset.lua');
+ include(root.BasePaths.RootProfilesDir .. '/common/scriptinput.lua');
+ include(root.BasePaths.RootProfilesDir .. '/common/scriptvars-switch.lua');
+ 
+-inlcude(root.BasePaths.RootProfilesDir .. '/cclcc/achievementsystem.lua');
++include(root.BasePaths.RootProfilesDir .. '/cclcc/achievementsystem.lua');
+ include(root.BasePaths.RootProfilesDir .. '/cclcc-switch/scriptvars.lua');
+ include(root.BasePaths.RootProfilesDir .. '/cclcc-switch/sprites.lua');
+ include(root.BasePaths.RootProfilesDir .. '/cclcc/savedata.lua');

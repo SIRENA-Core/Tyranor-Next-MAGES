@@ -15,10 +15,10 @@ The UI sheets still describe Chaos;Child and are not valid for this game; this c
 virtual machine running on real data and to iterate on the profile from there.
 
 diff --git a/gamedefinitions.lua b/gamedefinitions.lua
-index 264bcbd45ec52bf90bbb81533843fea806338f0f..3de592fbc122977f7c061c49e30c8706326d57b8 100644
+index 663c308987217ad08539200e1f13ac50278b974e..3918d0564aebde48652ce40007ea28015b3bfa95 100644
 --- a/gamedefinitions.lua
 +++ b/gamedefinitions.lua
-@@ -58,6 +58,12 @@ root.GameDefinitions = {
+@@ -60,6 +60,12 @@ root.GameDefinitions = {
      LauncherOrderId = 6,
      GameProfile = root.BasePaths.RootProfilesDir .. "/mo6tw-pc-zht/game.lua",
    },

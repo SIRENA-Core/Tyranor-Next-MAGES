@@ -75,10 +75,10 @@ index 35f505dfbf72861879e0bd2eb85ecfe40b0b3409..d7b83cca60c02e75fbcd4d7dd92da29f
  
  void SaveThumbnailData() {
 diff --git a/src/game.cpp b/src/game.cpp
-index ca7a5a6a3181433e4afc0e4aa6e8afe4819bad32..988428d648d07ea0fb4f8d856559db57dd4eddb9 100644
+index 10a895dae5fd7539f66c7d0685dfac7d7cbedee7..85de0617d0830ed50511555000b4dbd8d381967d 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -673,7 +673,9 @@ static void RenderMain() {
+@@ -674,7 +674,9 @@ static void RenderMain() {
    }
    // STEINS;GATE: priority 10000 puts the movie over everything, the HUD and the text included (original 0x44f840)
    if ((+Profile::Game::GameFeatures & +GameFeature::Video) && Profile::Game::UseMoviePriority &&
@@ -90,10 +90,10 @@ index ca7a5a6a3181433e4afc0e4aa6e8afe4819bad32..988428d648d07ea0fb4f8d856559db57
      Video::VideoRender(ScrWork[SW_MOVIEALPHA] / 256.0f);
    }
 diff --git a/src/vm/inst_dialogue.cpp b/src/vm/inst_dialogue.cpp
-index 331b8f32d82fb12b18a28a379c64b77a2b6cf451..4c386cb3208d27cac61910df14182ad58092759c 100644
+index cdabdff7be9ee836b0a7182a607010ed62d05256..9eb24fa47f61dff4a4212d500480760b005bd090 100644
 --- a/src/vm/inst_dialogue.cpp
 +++ b/src/vm/inst_dialogue.cpp
-@@ -828,7 +828,8 @@ VmInstruction(InstMesRev) {
+@@ -829,7 +829,8 @@ VmInstruction(InstMesRev) {
      case 0:  // DispInit
        if (Profile::Vm::GameInstructionSet == InstructionSet::MO6TW ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC ||
@@ -103,7 +103,7 @@ index 331b8f32d82fb12b18a28a379c64b77a2b6cf451..4c386cb3208d27cac61910df14182ad5
          UI::BacklogMenuPtr->Show();
        ImpLogSlow(LogLevel::Warning, LogChannel::VMStub,
                   "STUB instruction SetMesModeFormat(type: DispInit)\n");
-@@ -840,7 +841,8 @@ VmInstruction(InstMesRev) {
+@@ -841,7 +842,8 @@ VmInstruction(InstMesRev) {
      case 2:  // AllCls
        if (Profile::Vm::GameInstructionSet == InstructionSet::MO6TW ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC ||
@@ -113,7 +113,7 @@ index 331b8f32d82fb12b18a28a379c64b77a2b6cf451..4c386cb3208d27cac61910df14182ad5
          UI::BacklogMenuPtr->Hide();
        ImpLogSlow(LogLevel::Warning, LogChannel::VMStub,
                   "STUB instruction SetMesModeFormat(type: AllCls)\n");
-@@ -973,6 +975,7 @@ VmInstruction(InstSel) {
+@@ -974,6 +976,7 @@ VmInstruction(InstSel) {
            Profile::Vm::GameInstructionSet == InstructionSet::LCCSwitch ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO8 ||
            Profile::Vm::GameInstructionSet == InstructionSet::SGHD ||
@@ -121,7 +121,7 @@ index 331b8f32d82fb12b18a28a379c64b77a2b6cf451..4c386cb3208d27cac61910df14182ad5
            Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC) {
          PopUint16(savepointid);
          // SF_MESSAVEPOINT_SSP + dialog page's field 5 in decompile?
-@@ -1159,6 +1162,7 @@ VmInstruction(InstNameID) {
+@@ -1160,6 +1163,7 @@ VmInstruction(InstNameID) {
            Profile::Vm::GameInstructionSet == InstructionSet::MO8 ||
            Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC ||
            Profile::Vm::GameInstructionSet == InstructionSet::SGHD ||
@@ -130,10 +130,10 @@ index 331b8f32d82fb12b18a28a379c64b77a2b6cf451..4c386cb3208d27cac61910df14182ad5
          PopLocalLabel(namePlateDataBlock);
          Sc3Stream namePlateData(
 diff --git a/src/vm/inst_misc.cpp b/src/vm/inst_misc.cpp
-index 762f91df5b763b331baeadb498e72262d674807f..7f3deac45cf978119457df5b1eec08e77616630c 100644
+index 896e4fe88fa55b2a67ee1f8ab3e9b6ca721ea1a2..dc1219dbd71049c087cded4b4342871beef617aa 100644
 --- a/src/vm/inst_misc.cpp
 +++ b/src/vm/inst_misc.cpp
-@@ -562,6 +562,7 @@ VmInstruction(InstTitleMenuNew) {
+@@ -557,6 +557,7 @@ VmInstruction(InstTitleMenuNew) {
          case InstructionSet::LCCSwitch:
          case InstructionSet::CC:
          case InstructionSet::SGHD:
@@ -141,7 +141,7 @@ index 762f91df5b763b331baeadb498e72262d674807f..7f3deac45cf978119457df5b1eec08e7
          case InstructionSet::CHN: {
            int mainState;
            int startTransitionState;
-@@ -585,10 +586,11 @@ VmInstruction(InstTitleMenuNew) {
+@@ -580,10 +581,11 @@ VmInstruction(InstTitleMenuNew) {
                BlockThread;
              }
            } else if (ScrWork[SW_TITLEMODE] == pressToStartState &&
@@ -340,7 +340,7 @@ index 0000000000000000000000000000000000000000..4b80c35bc9639e538ddee10a9e298219
 +
 +}  // namespace Impacto
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index e9cd2540667e20c741f1aed6364d2dcdc1dcad10..8e1fbf644af392fc53cd28d2c7bafce50aa0d0ec 100644
+index 954430117e673198d737cce87f8b47d7cfb890ff..1f20e2b38a2e5cb07ab7b7e88918e487a9a83ee9 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
 @@ -706,6 +706,7 @@ VmInstruction(InstSystemMes) {
@@ -372,7 +372,7 @@ index e9cd2540667e20c741f1aed6364d2dcdc1dcad10..8e1fbf644af392fc53cd28d2c7bafce5
      // every channel whose number is not 0xFFFF
      for (int channel : {0, 20}) {
 diff --git a/src/vm/interface/input.cpp b/src/vm/interface/input.cpp
-index 826e24f1ba319efd078335df4ebbeba0dbedc3d1..e2ce1a891d0db2f8dd58faf39a7ef5847486e45b 100644
+index 811fd287bbb21a8986f97bb7d3d757cc4b1415d7..6037ea1ef6b7205b53bebf2686ecf3929155d73e 100644
 --- a/src/vm/interface/input.cpp
 +++ b/src/vm/interface/input.cpp
 @@ -240,7 +240,8 @@ void UpdatePADInput() {
