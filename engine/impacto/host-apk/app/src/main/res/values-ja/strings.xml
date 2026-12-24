@@ -7,6 +7,9 @@
     <string name="game_dir_unreadable">ゲームフォルダを読み取れません。「すべてのファイルへのアクセス」が許可されているか、フォルダが存在するか確認してください。</string>
     <string name="storage_unavailable">このゲームのデータフォルダを準備できませんでした。</string>
     <string name="another_game_running">別のゲームが実行中です。終了してから別のゲームを起動してください。</string>
+    <string name="saves_fallback">ゲームフォルダに書き込めないため、セーブデータを一時的にアプリ内に保存します。書き込めるようになると自動で戻します。</string>
+    <string name="saves_kept_both">ゲームフォルダに別のセーブデータがあるため、そのまま残しました。アプリ内のセーブデータは同じフォルダに .private- 付きの名前で保存しました。</string>
+    <string name="saves_unavailable">セーブフォルダを準備できませんでした。セーブできない可能性があります。</string>
     <string name="touch_hint_ok">決定</string>
     <string name="touch_hint_back">戻る</string>
     <string name="touch_hint_auto">オート</string>

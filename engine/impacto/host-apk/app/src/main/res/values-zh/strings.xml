@@ -7,6 +7,9 @@
     <string name="game_dir_unreadable">无法读取游戏目录，请确认已授予“所有文件访问”且目录仍存在。</string>
     <string name="storage_unavailable">无法准备该游戏的数据目录。</string>
     <string name="another_game_running">已有游戏在运行，请先退出再启动其他游戏。</string>
+    <string name="saves_fallback">无法写入游戏目录，本次存档暂存在应用内部，恢复可写后会自动移回。</string>
+    <string name="saves_kept_both">游戏目录里已有不同的存档，已保留；应用内的旧存档另存在同一文件夹，文件名带 .private-。</string>
+    <string name="saves_unavailable">无法准备存档目录，本次可能无法存档。</string>
     <string name="touch_hint_ok">确定</string>
     <string name="touch_hint_back">返回</string>
     <string name="touch_hint_auto">自动</string>
