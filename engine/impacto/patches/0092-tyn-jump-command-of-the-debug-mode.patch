@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 15:21:15 -0800
+Subject: [PATCH] tyn: jump command of the debug mode
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。debug-cmd.txt 增加 "jump <buffer> <label>"：把剧情线程移到已载入脚本的某个标签并清空调用栈，配合 var / flag 可以直接进入某一场景。另外提供 ForcedSkip()，给自带快进逻辑的游戏（CHAOS;HEAD NOAH）查询。调试模式关闭时没有变化。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证（调试模式）。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/debugtools.cpp b/src/debugtools.cpp
+index ace5eecae220f37a5e59c5903999b66e812848d0..7c188b4c3cdef2c97bb4ad97f41e63ccbeb1bbd1 100644
+--- a/src/debugtools.cpp
++++ b/src/debugtools.cpp
+@@ -406,6 +406,8 @@ int TicksThisFrame() {
+   return Speed;
+ }
+ 
++bool ForcedSkip() { return Enabled() && ForceSkip; }
++
+ void BeforeExtraTick() {
+   using namespace Vm::Interface;
+   PADinputButtonWentDown = 0;
+@@ -434,7 +436,7 @@ void BeforeVmUpdate() {
+ // Automation of the porting tools (adb, scripts): a debug-cmd.txt next to the saves is run once and deleted. One
+ // command per line: "load <n>" (saved state n, 1 = first), "save [name]", "speed <1..64>", "skip <0|1>" (the forced
+ // skip), "pause <0|1>", "flag <n> <0|1>", "var <n> <value>" (ScrWork),
+-// "unlock" (CG, music and tips).
++// "jump <buffer> <label>" (the story thread to a label of a loaded script), "unlock" (CG, music and tips).
+ void PollCommands() {
+   static int ticks = 0;
+   if (++ticks % 30 != 0) return;
+@@ -474,6 +476,16 @@ void PollCommands() {
+       Paused = n != 0;
+     } else if (cmd == "unlock") {
+       UnlockAll();
++    } else if (cmd == "jump") {
++      uint32_t buffer = 0, label = 0;
++      const uint32_t id = (uint32_t)ScrWork[SW_MAINTHDP] & 0x7FFFFFFF;
++      if (std::sscanf(arg.c_str(), "%u %u", &buffer, &label) == 2 && id < Vm::MaxThreads &&
++          buffer < Vm::MaxLoadedScripts && !Vm::ScriptBuffers[buffer].empty()) {
++        Vm::Sc3VmThread& thread = Vm::ThreadPool[id];
++        thread.ScriptBufferId = buffer;
++        thread.IpOffset = Vm::ScriptGetLabelAddress(buffer, (uint16_t)label);
++        thread.CallStackDepth = 0;
++      }
+     } else if (cmd == "flag" || cmd == "var") {
+       // "flag <n> <0|1>", "var <n> <value>" (ScrWork)
+       const size_t sp2 = arg.find(' ');
+diff --git a/src/debugtools.h b/src/debugtools.h
+index 4d54ed1cba44c0fc2dab992ac3afe41f3a07a3de..584a3ade986794f933c8712c0115b872924bba7d 100644
+--- a/src/debugtools.h
++++ b/src/debugtools.h
+@@ -27,6 +27,8 @@ bool HandleEvent(SDL_Event& e);
+ int TicksThisFrame();
+ // before every extra tick of a frame: the input of the frame only counts once
+ void BeforeExtraTick();
++// "skip everything" is on (games that run their own skip mode ask)
++bool ForcedSkip();
+ // right before the VM runs in a logic tick (after the game's own skip check): the forced skip
+ void BeforeVmUpdate();
+ // after every logic tick: pending restores and jumps

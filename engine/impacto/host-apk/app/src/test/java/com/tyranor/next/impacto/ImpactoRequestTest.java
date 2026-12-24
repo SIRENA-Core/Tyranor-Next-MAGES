@@ -88,11 +88,13 @@ public class ImpactoRequestTest {
 
     @Test
     public void profileListMatchesTheAppCatalog() {
-        // Seven upstream game profiles plus the three Windows/Steam MO6TW language profiles, the STEINS;GATE (Steam)
-        // and STEINS;GATE 0 (Steam) profiles (all defined by this repository's patch series); viewers are not games.
-        assertEquals(12, ImpactoRequest.PROFILES.size());
+        // Seven upstream game profiles plus the three Windows/Steam MO6TW language profiles, the STEINS;GATE (Steam),
+        // STEINS;GATE 0 (Steam) and the two CHAOS;HEAD NOAH (Steam) profiles (all defined by this repository's patch series); viewers are not games.
+        assertEquals(14, ImpactoRequest.PROFILES.size());
         assertTrue(ImpactoRequest.PROFILES.contains("sg-pc"));
         assertTrue(ImpactoRequest.PROFILES.contains("sg0-pc"));
+        assertTrue(ImpactoRequest.PROFILES.contains("chn-pc"));
+        assertTrue(ImpactoRequest.PROFILES.contains("chn-pc-zhs"));
         assertTrue(ImpactoRequest.PROFILES.contains("mo6tw"));
         assertTrue(ImpactoRequest.PROFILES.contains("mo6tw-pc"));
         assertTrue(ImpactoRequest.PROFILES.contains("mo6tw-pc-zhs"));

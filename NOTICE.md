@@ -11,11 +11,32 @@ APK 因此包含**经过修改的 ISC 许可上游源码**；修改内容恰好�
 | FFmpeg（经 vcpkg） | LGPL-2.1 | 上游 Android 构建静态链接 FFmpeg；本构建未启用 GPL/nonfree 选项 |
 | libmspack | LGPL-2.1 或更高 | 上游随引擎一并编译 |
 | SDL3 | zlib | 构建时 Java 层（`org.libsdl.app`）来自上游检出（补丁系列不涉及它），不复制 |
+| LanguageBarrier64（部分文字排版代码） | MIT | 补丁 0094 的 `patchtext.cpp` 有一部分改写自它，见[下文](#languagebarrier64) |
 | 其余 vcpkg 依赖 | 各自许可 | 随发布附带的许可证文本包逐项收录 |
 | 本仓库的宿主代码 | GPL-2.0 | 见 `LICENSE` |
 | 本仓库的补丁系列（`engine/impacto/patches/`） | **待仓库所有者决定** | 补丁是对 ISC 上游的修改，上游部分的版权声明与 ISC 许可文本原样保留；补丁新增内容以何种许可发布尚未确定，在所有者决定并写入这里之前，不要假定它是 GPL-2.0 或其他许可 |
 
 impacto 自己的第三方清单见上游的 `THIRDPARTY.md`，也收录在许可证文本包里。
+
+## LanguageBarrier64
+
+来源：[CommitteeOfZero/LanguageBarrier64](https://github.com/CommitteeOfZero/LanguageBarrier64) 提交 `5988538`，`LanguageBarrier/GameText.cpp`。
+
+用途：《CHAOS;HEAD NOAH》简体中文版的文字断词、排版与绘制。补丁 0094（`src/games/noah/patchtext.cpp`）中的 `SplitWords`、`PlaceWords`、`PatchDrawText`
+分别改写自 `semiTokeniseSc3String`、`processSc3TokenList`、`drawTextHook`，编译进 `libimpacto.so`。没有使用 LanguageBarrier 的二进制文件，也没有使用让其二进制适用 GPLv2 的 xy-VSFilter。
+
+以下是该仓库 `LanguageBarrier/LICENSE` 中的版权声明与 MIT 许可全文：
+
+```text
+LanguageBarrier
+Copyright (c) 2016-2019 Committee of Zero
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
 
 ## 对应源码
 

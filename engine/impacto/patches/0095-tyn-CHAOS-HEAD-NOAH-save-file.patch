@@ -1,0 +1,285 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 22:44:55 -0800
+Subject: [PATCH] tyn: CHAOS HEAD NOAH save file
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。存档文件 SYSTEM 与 PC 版同结构（8094088 字节，校验和范围与 0x14004a340 相同），写临时文件并 fsync 后改名，失败时清掉临时文件；切到后台时写系统数据，读入完成前不写。由后面的指令集补丁加入构建。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证存档、锁定与覆盖、彻底结束进程后冷重启读档、切后台写设置，chn-pc 验证存档与冷重启读档；没有试过 PC 存档。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/games/noah/save.cpp b/src/games/noah/save.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..47b1683028355fcab7ead8cb3bcf8c72717af4f0
+--- /dev/null
++++ b/src/games/noah/save.cpp
+@@ -0,0 +1,251 @@
++// The save file of CHAOS;HEAD NOAH (Steam). The original keeps the system data (0xc508 bytes), 48 full and 48 quick
++// saves (0x1474c each, with a 240x135 RGB565 picture) in memory and writes them as one file; the entries are filled
++// by the translated code. Here: the system data block (0x140049750, 0x14004a340) and the file.
++#include <chrono>
++#include <cstdio>
++#include <ctime>
++#include <filesystem>
++#include <fstream>
++#ifndef _WIN32
++#include <unistd.h>
++#endif
++
++#include "emu.h"
++#include "noah.h"
++#include "noahfuncs.h"
++#include "../../log.h"
++#include "../../profile/data/savesystem.h"
++#include "../../renderer/renderer.h"
++#include "save.h"
++
++namespace Impacto {
++namespace Noah {
++
++namespace {
++
++constexpr uint64_t System = 0x141762020;
++constexpr size_t SystemSize = 0xc508;
++constexpr uint64_t Full = 0x140c4dc10, Quick = 0x140873290;
++constexpr size_t EntriesSize = 0x3d5e40;
++
++// the settings as bytes of the system data: offset in the block, address of the setting
++constexpr struct {
++  uint16_t Offset;
++  uint32_t Address;
++} Settings[] = {{0x8b0, 0x417abdbc}, {0x8b1, 0x417adc9c}, {0x8b2, 0x417acb7c}, {0x8b3, 0x417abe88}, {0x8b4, 0x417ac2e8},
++                {0x8b5, 0x417abdb8}, {0x8b6, 0x417add34}, {0x8b7, 0x417abc00}, {0x8b8, 0x417add44}, {0x8b9, 0x417adc90},
++                {0x8ba, 0x417add54}, {0x8bb, 0x417ac1c0}, {0x8bc, 0x417add3c}, {0x8bd, 0x417add4c}, {0x908, 0x417adca4},
++                {0x909, 0x417abc04}, {0x90a, 0x417adca0}, {0x90b, 0x417adcac}, {0x90c, 0x417add30}, {0x90d, 0x417ac370},
++                {0x90e, 0x417acba0}, {0x90f, 0x417a0cdc}};
++constexpr struct {
++  uint16_t Offset;
++  uint32_t Address;
++} WideSettings[] = {{0x8ac, 0x417a0cd8}, {0x8ae, 0x417adca8}};
++
++uint32_t& Setting(uint32_t address) { return Emu::At<uint32_t>(0x100000000ull | address); }
++
++void Checksum(uint16_t& sum, uint16_t& mix) {
++  const uint16_t* p = &Emu::At<uint16_t>(System + 4);
++  sum = mix = 0;
++  // 0x18a0 groups of four: the last 4 bytes of the block are not covered
++  for (size_t i = 0; i < 0x18a0 * 4; i++) {
++    // the original sums four interleaved columns, which is the plain sum
++    sum += p[i];
++    mix ^= p[i];
++  }
++}
++
++std::filesystem::path FilePath() { return std::filesystem::path(Profile::SaveSystem::SaveFilePath); }
++
++// The system data in memory is the file's (or a new file's): only then may it be written unasked.
++bool SystemDataReady = false;
++
++enum Status { Ok = 0, NotFound = 2, Corrupted = 0xff, Failed = 100 };
++Status LastStatus = Ok;
++
++Status WriteFile() {
++  const std::filesystem::path path = FilePath();
++  std::error_code ec;
++  std::filesystem::create_directories(path.parent_path(), ec);
++  std::filesystem::path temp = path;
++  temp += ".tmp";
++#ifdef _WIN32
++  FILE* out = _wfopen(temp.c_str(), L"wb");
++#else
++  FILE* out = std::fopen(temp.c_str(), "wb");
++#endif
++  bool ok = out != nullptr;
++  if (out) {
++    ok = std::fwrite(&Emu::At<char>(System), 1, SystemSize, out) == SystemSize &&
++         std::fwrite(&Emu::At<char>(Full), 1, EntriesSize, out) == EntriesSize &&
++         std::fwrite(&Emu::At<char>(Quick), 1, EntriesSize, out) == EntriesSize && std::fflush(out) == 0;
++#ifndef _WIN32
++    // on the disk before the name changes: a kill or a loss of power leaves the old file or the new one
++    ok = ok && fsync(fileno(out)) == 0;
++#endif
++    ok = std::fclose(out) == 0 && ok;
++  }
++  if (!ok) {
++    ImpLog(LogLevel::Error, LogChannel::IO, "NOAH: cannot write the save file\n");
++    std::filesystem::remove(temp, ec);
++    return Failed;
++  }
++  std::filesystem::rename(temp, path, ec);
++  if (ec) {
++    std::error_code ignored;
++    std::filesystem::remove(temp, ignored);
++    ImpLog(LogLevel::Error, LogChannel::IO, "NOAH: cannot replace the save file: {:s}\n", ec.message());
++    return Failed;
++  }
++  return Ok;
++}
++
++Status ReadFile() {
++  std::error_code ec;
++  const uintmax_t size = std::filesystem::file_size(FilePath(), ec);
++  if (ec) return NotFound;
++  if (size != SystemSize + 2 * EntriesSize) return Corrupted;
++  std::ifstream in(FilePath(), std::ios::binary);
++  in.read(&Emu::At<char>(System), SystemSize);
++  in.read(&Emu::At<char>(Full), EntriesSize);
++  in.read(&Emu::At<char>(Quick), EntriesSize);
++  return in ? Ok : Corrupted;
++}
++
++}  // namespace
++
++uint32_t ThumbnailTexture[2 * 48] = {};
++
++// 0x140049750: the system data into its block
++void FUN_140049750() {
++  uint8_t* const b = &Emu::At<uint8_t>(System);
++  Emu::At<uint32_t>(System + 4) = 0x100;
++  for (const auto& s : Settings) b[s.Offset] = (uint8_t)Setting(s.Address);
++  for (const auto& s : WideSettings) Emu::At<uint16_t>(System + s.Offset) = (uint16_t)Setting(s.Address);
++  Emu::At<uint32_t>(System + 0x912) = Setting(0x417abc90);
++  for (int i = 0; i < 37; i++) {
++    b[0x8be + i] = (uint8_t)Emu::At<uint32_t>(0x1417abdc0 + 4 * i);
++    b[0x8e3 + i] = (uint8_t)Emu::At<uint32_t>(0x1417abcd0 + 4 * i);
++  }
++  std::memcpy(b + 0x80, FlagWorkP + 100, 0x32);
++  std::memcpy(b + 0xb2, FlagWorkP + 460, 0x28);
++  std::memcpy(b + 0xdc, ScrWorkP + 1600, 0x640);
++  std::memcpy(b + 0x71c, ScrWorkP + 2000, 400);
++  for (int i = 0; i < 48; i++) b[0xbce + i] = (uint8_t)Emu::At<uint32_t>(0x14179cc20 + 4 * i);
++  const auto pack = [](uint8_t* out, const uint8_t* flags, int bytes) {
++    for (int i = 0; i < bytes; i++) {
++      out[i] = 0;
++      for (int k = 0; k < 8; k++)
++        if (flags[i * 8 + k]) out[i] |= (uint8_t)(1 << k);
++    }
++  };
++  pack(b + 0xc0e, Emu::At<uint8_t*>(0x1417acb70), 0x96);       // pictures seen
++  pack(b + 0xca4, &Emu::At<uint8_t>(0x1417acbd0), 0x19);        // music heard
++  std::memcpy(b + 0xd08, Emu::At<uint8_t*>(0x1417acb80), 0xb400);  // lines read
++  std::memcpy(b + 0x974, &Emu::At<uint8_t>(0x1405a9840), 0x258);  // TIPS in the order they were found
++  Emu::At<uint16_t>(System + 0xbcc) = (uint16_t)Emu::At<uint32_t>(0x1405b0a3c);
++  std::memcpy(b + 0xc108, Emu::At<uint8_t*>(0x1417ac2e0), 0x400);  // TIPS flags
++  Checksum(Emu::At<uint16_t>(System), Emu::At<uint16_t>(System + 2));
++}
++
++// 0x14004a340: the system data from its block; 0 when it is damaged
++undefined8 FUN_14004a340() {
++  uint16_t sum, mix;
++  Checksum(sum, mix);
++  if (Emu::At<uint16_t>(System) != sum || Emu::At<uint16_t>(System + 2) != mix) return 0;
++  const uint8_t* const b = &Emu::At<uint8_t>(System);
++  for (const auto& s : Settings) Setting(s.Address) = b[s.Offset];
++  for (const auto& s : WideSettings) Setting(s.Address) = Emu::At<uint16_t>(System + s.Offset);
++  Setting(0x417abc90) = Emu::At<uint32_t>(System + 0x912);
++  for (int i = 0; i < 37; i++) {
++    Emu::At<uint32_t>(0x1417abdc0 + 4 * i) = b[0x8be + i];
++    Emu::At<uint32_t>(0x1417abcd0 + 4 * i) = b[0x8e3 + i];
++  }
++  std::memcpy(FlagWorkP + 100, b + 0x80, 0x32);
++  std::memcpy(FlagWorkP + 460, b + 0xb2, 0x28);
++  std::memcpy(ScrWorkP + 1600, b + 0xdc, 0x640);
++  std::memcpy(ScrWorkP + 2000, b + 0x71c, 400);
++  for (int i = 0; i < 48; i++) Emu::At<uint32_t>(0x14179cc20 + 4 * i) = b[0xbce + i];
++  const auto unpack = [](uint8_t* flags, const uint8_t* in, int bytes) {
++    for (int i = 0; i < bytes * 8; i++) flags[i] = (in[i / 8] >> (i % 8)) & 1;
++  };
++  unpack(Emu::At<uint8_t*>(0x1417acb70), b + 0xc0e, 0x96);
++  unpack(&Emu::At<uint8_t>(0x1417acbd0), b + 0xca4, 0x19);
++  std::memcpy(Emu::At<uint8_t*>(0x1417acb80), b + 0xd08, 0xb400);
++  std::memcpy(&Emu::At<uint8_t>(0x1405a9840), b + 0x974, 0x258);
++  Emu::At<uint32_t>(0x1405b0a3c) = Emu::At<uint16_t>(System + 0xbcc);
++  std::memcpy(Emu::At<uint8_t*>(0x1417ac2e0), b + 0xc108, 0x400);
++
++  // lines read, of all scripts with text
++  int total = 0;
++  for (int i = 0; Emu::At<uint32_t>(0x14020d5a0 + 4 * i) != 0xffff; i++) {
++    const uint32_t script = Emu::At<uint32_t>(0x14020d5a0 + 4 * i);
++    const uint32_t lines = Emu::At<uint32_t>(0x1401d8c40 + 8 * script);
++    int read = 0;
++    for (uint32_t line = 0; line < lines; line++) read += (int)FUN_1400454b0(script, line);
++    Emu::At<uint32_t>(0x1417ac3a0 + 4 * i) = script;
++    Emu::At<uint32_t>(0x1417accc0 + 4 * i) = read;
++    Emu::At<uint32_t>(0x1417ad490 + 4 * i) = lines;
++    total += read;
++  }
++  ScrWork[2003] = total;
++  SystemDataReady = true;
++  return 1;
++}
++
++// The scripts write the file at saves and when menus close; Android may end the app at any time in the background.
++void WriteSystemData() {
++  if (!SystemDataReady) return;
++  FUN_140049750();
++  const Status result = WriteFile();
++  ImpLog(LogLevel::Info, LogChannel::IO, "NOAH: system data written on going to the background: {:d}\n", (int)result);
++}
++
++// the file jobs of 00:2A: (1) starts one, (0) asks for its result; 1 means still running
++undefined8 FUN_140047970() { return LastStatus; }
++undefined8 FUN_140047a10(int start) {  // write
++  Emu::At<int>(0x141de9ccc) = 1;
++  if (start == 0) return LastStatus;
++  LastStatus = WriteFile();
++  if (LastStatus == Ok) SystemDataReady = true;
++  return 1;
++}
++undefined8 FUN_140047ad0(int start) {  // read
++  if (start == 0) return LastStatus;
++  SystemDataReady = false;  // until 0x14004a340 has taken it over
++  LastStatus = ReadFile();
++  return 1;
++}
++undefined8 FUN_140047cf0(int start) {  // is there a file
++  if (start == 0) return LastStatus;
++  std::error_code ec;
++  LastStatus = std::filesystem::exists(FilePath(), ec) ? Ok : NotFound;
++  return 1;
++}
++
++void FUN_140048b30() {
++  const std::time_t now = std::time(nullptr);
++  const std::tm t = *std::localtime(&now);
++  Emu::At<int>(0x1417adc94) = t.tm_year + 1900;
++  Emu::At<int>(0x1417acb88) = t.tm_mon + 1;
++  Emu::At<int>(0x1417adc98) = t.tm_mday;
++  Emu::At<int>(0x1417acb98) = t.tm_hour;
++  Emu::At<int>(0x1417acba4) = t.tm_min;
++  Emu::At<int>(0x1417acb9c) = t.tm_sec;
++  Emu::At<int>(0x1417acb8c) = t.tm_wday;
++}
++
++undefined8 FUN_140061af0(longlong) { return 0; }  // window settings
++
++// 0x14006f5d0: the picture in 0x140587350 (RGBA) onto a surface, one of the thumbnails 0xd1..
++undefined8 FUN_14006f5d0(longlong surface) {
++  const int slot = (int)((surface - (longlong)(Emu::Mem + (0x141d1b200 - Emu::Base))) / 0x1b0);
++  const int i = slot - 0xd1;
++  if (i < 0 || i >= 96) return 0;
++  if (ThumbnailTexture[i] != 0) Renderer->FreeTexture(ThumbnailTexture[i]);
++  ThumbnailTexture[i] = Renderer->SubmitTexture(TexFmt_RGBA, &Emu::At<uint8_t>(0x140587350), 240, 135);
++  return 0;
++}
++
++}  // namespace Noah
++}  // namespace Impacto
+diff --git a/src/games/noah/save.h b/src/games/noah/save.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a1d8e8847d452c99f86c86731ee118d0af97c02
+--- /dev/null
++++ b/src/games/noah/save.h
+@@ -0,0 +1,10 @@
++#pragma once
++#include <cstdint>
++
++namespace Impacto {
++namespace Noah {
++
++extern uint32_t ThumbnailTexture[2 * 48];  // full saves, quick saves (surfaces 0xd1..)
++
++}  // namespace Noah
++}  // namespace Impacto

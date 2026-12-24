@@ -1,0 +1,394 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 22:44:55 -0800
+Subject: [PATCH] tyn: add the Steam CHAOS HEAD NOAH profiles (Japanese and
+ Chinese patch)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。chn-pc 按 Steam 版 Data/*.cpk 挂载，使用 NOAH 指令集与原版界面代码、默认键位（0x1400475f0）和存档路径 saves/<profile>/SYSTEM。chn-pc-zhs 在启动时读取汉化包自带的 languagebarrier/patchdef.json，等价实现档案重定向、按编号替换文件、专用字符表与视频 ASS 字幕；缺少字段、文件或路径越出游戏目录时提示并退出。汉化数据不写进 profile。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/gamedefinitions.lua b/gamedefinitions.lua
+index 77c482cccdd37fbf98ebb83364f074422ab0e3e1..22aac3dd00a869842ba9caa2acd89ac9b5dea695 100644
+--- a/gamedefinitions.lua
++++ b/gamedefinitions.lua
+@@ -88,6 +88,16 @@ root.GameDefinitions = {
+     LauncherOrderId = 2,
+     GameProfile = root.BasePaths.RootProfilesDir .. "/rne/game.lua",
+   },
++  ["chn-pc"] = {
++    Hidden = true,
++    Name = "CHAOS;HEAD NOAH (PC, Steam, Japanese)",
++    GameProfile = root.BasePaths.RootProfilesDir .. "/chn-pc/game.lua",
++  },
++  ["chn-pc-zhs"] = {
++    Hidden = true,
++    Name = "CHAOS;HEAD NOAH (PC, Steam, Simplified Chinese)",
++    GameProfile = root.BasePaths.RootProfilesDir .. "/chn-pc-zhs/game.lua",
++  },
+   characterviewer = {
+     Hidden = true,
+     Name = "Character Viewer",
+diff --git a/profiles/chn-pc-zhs/game.lua b/profiles/chn-pc-zhs/game.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ae1d9cffb84b779c6002d010414f67e1d19e060
+--- /dev/null
++++ b/profiles/chn-pc-zhs/game.lua
+@@ -0,0 +1,10 @@
++-- CHAOS;HEAD NOAH, Steam, with the Simplified Chinese LanguageBarrier patch
++-- ("CHAOS;HEAD NOAH Overhaul Chinese Simplified Patch (Steam)", checked with
++-- patchVersion 1.0.2). The patch hooks the Windows executable; the equivalent
++-- is set up here from the patch's own patchdef.json, so none of its data is
++-- copied into the profile.
++ChnPcId = "chn-pc-zhs";
++ChnPcGameDir = root.BasePaths.RootGamedataDir .. "/chn-pc-zhs";
++include(root.BasePaths.RootProfilesDir .. "/chn-pc/common.lua");
++include(root.BasePaths.RootProfilesDir .. "/chn-pc/json.lua");
++include(root.BasePaths.RootProfilesDir .. "/chn-pc-zhs/languagebarrier.lua");
+diff --git a/profiles/chn-pc-zhs/languagebarrier.lua b/profiles/chn-pc-zhs/languagebarrier.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..a10b6bad97cef3e1950ea1fc4c343a022396e551
+--- /dev/null
++++ b/profiles/chn-pc-zhs/languagebarrier.lua
+@@ -0,0 +1,143 @@
++local patchDir = ChnPcGameDir .. "/languagebarrier";
++
++-- A file the configuration names: inside the game folder and there. Reported by
++-- its name only.
++local function File(dir, name)
++    if type(name) ~= "string" or name == "" or name:find("..", 1, true) or name:find("[\\:]") or name:sub(1, 1) == "/" then
++        error("路径无效", 0);
++    end
++    local file = io.open(dir .. "/" .. name, "rb");
++    if not file then error("缺少文件 " .. name, 0) end
++    file:close();
++    return dir .. "/" .. name;
++end
++
++local function Apply(patchdef)
++    for _, path in ipairs({"base.archiveRedirection", "base.fileRedirection", "base.charset", "base.extendedcharset",
++                           "settings.newTextSystem.setters", "settings.karaokeSubs.choices.all.fmv.subs"}) do
++        local value = patchdef;
++        for key in path:gmatch("[^.]+") do value = type(value) == "table" and value[key] or nil end
++        if value == nil then error("缺少 " .. path, 0) end
++    end
++    local base = patchdef.base;
++
++    -- archiveRedirection: whole archives (the Japanese language slot holds the
++    -- Chinese text). c0data is the patch's archive of single replacement files.
++    local mounts = root.Vfs.Mounts;
++    for mount, archive in pairs({script = "script", mes = "mes00", c0data = "c0data"}) do
++        mounts[mount] = {File(patchDir, base.archiveRedirection[archive] .. ".cpk")};
++    end
++
++    -- fileRedirection: single files, by id. Entries for language 1 belong to the
++    -- English slot. Entries with "lcsid" name a second version of a character
++    -- whose "id" is byte-identical to the original file; when the patch picks it
++    -- is not known, so the original is kept.
++    local redirects = {};
++    for archive, files in pairs(base.fileRedirection) do
++        for key, value in pairs(files) do
++            local target = value;
++            if type(value) == "table" then
++                target = value.lcsid == nil and value.lang ~= 1 and value.id or nil;
++            end
++            if target ~= nil then
++                redirects[#redirects + 1] = {archive, math.tointeger(tonumber(key)), "c0data", math.tointeger(target)};
++            end
++        end
++    end
++    -- (The config picture: script 2 loads system 6 or, for the Chinese text, the added 666.)
++    root.Vfs.Redirects = redirects;
++
++    -- hookText: the translated scripts index the patch's own character table.
++    -- Private use code points stand for special and italic glyphs described in
++    -- extendedcharset.
++    local charset = {};
++    local italic = {};
++    do
++        local index = 0;
++        for _, code in utf8.codes(base.charset) do
++            local extended = base.extendedcharset[string.format("%04X", index)];
++            if extended then
++                if code >= 0xE000 and code <= 0xF8FF then
++                    code = utf8.codepoint(extended.glyph or extended.text);
++                end
++                if extended.italic and not extended.regular then italic[#italic + 1] = index end
++            end
++            charset[#charset + 1] = utf8.char(code);
++            index = index + 1;
++        end
++    end
++
++    local setters = patchdef.settings.newTextSystem.setters;
++    local fontPath = File(ChnPcGameDir, setters.fontPath);
++    local lineStartForbidden, lineEndForbidden = {}, {};
++    for _, code in utf8.codes(setters.type1Punctuation) do lineStartForbidden[code] = true end
++    for _, code in utf8.codes(setters.type2Punctuation) do lineEndForbidden[code] = true end
++
++    root.Charset.Flags = {};
++    for i = 1, #charset do
++        local code = utf8.codepoint(charset[i]);
++        local flags = 0;
++        if code == 0x20 or code == 0x3000 then
++            flags = CharacterTypeFlags.Space | CharacterTypeFlags.WordStartingPunct;
++        elseif lineStartForbidden[code] and not lineEndForbidden[code] then
++            flags = CharacterTypeFlags.WordEndingPunct;
++        elseif lineEndForbidden[code] and not lineStartForbidden[code] then
++            flags = CharacterTypeFlags.WordStartingPunct;
++        end
++        root.Charset.Flags[i - 1] = flags;
++    end
++
++    root.Fonts["Default"] = {
++        Type = FontType.Charset,
++        Path = fontPath,
++        Charset = table.concat(charset),
++        BitmapEmWidth = 32,
++        BitmapEmHeight = 32,
++        -- the patch draws the glyphs smaller than the size of the text (FT2_SCALING of its TextRendering.cpp)
++        -- and the baseline an eighth of the size above its lower edge
++        GlyphScale = 0.85,
++        Baseline = 0.875,
++        Italic = italic,
++        SpaceWidth = base.spaceWidthPixels or 13
++    };
++    root.Fonts["LanguageBarrier"] = nil;
++    root.SpriteSheets["FontLBForeground"] = nil;
++    root.SpriteSheets["FontLBOutline"] = nil;
++    root.SpriteSheets["Font"] = nil;
++
++    -- fmv: ASS subtitles for movies, and the fonts they name
++    local mappings = {};
++    local subs = patchdef.settings.karaokeSubs.choices.all.fmv.subs;
++    for movieId, file in pairs(subs) do
++        mappings[math.tointeger(tonumber(movieId))] = {
++            {Type = SubtitleType.Ass, Config = SubtitleConfigType.Karaoke | SubtitleConfigType.Translation, Path = File(patchDir .. "/subs", file)}
++        };
++    end
++    root.GameFeatures = root.GameFeatures | GameFeature.Subtitles;
++    root.Subtitle = {
++        SubtitleMappings = {["movie"] = mappings},
++        SubtitleFontsDir = {patchDir .. "/subs/fonts"}
++    };
++
++    root.WindowName = "CHAOS;HEAD NOAH";
++end
++
++-- Without a usable configuration the game would start with the Japanese text and
++-- write into the saves of the Chinese version: the engine shows LoadError and
++-- ends. (The profile snapshot tool runs without game data and records that.)
++local ok, result = pcall(ReadJsonFile, patchDir .. "/patchdef.json");
++local reason;
++if not ok then
++    reason = "目录里的 patchdef.json 格式错误";
++elseif not result then
++    reason = "目录里找不到 patchdef.json";
++else
++    ok, result = pcall(Apply, result);
++    if not ok then
++        reason = "目录里的 patchdef.json 不能使用（" .. tostring(result) .. "）";
++    end
++end
++if reason then
++    root.LoadError = "汉化补丁不能使用：languagebarrier " .. reason ..
++        "。\n请重新安装完整的汉化补丁（1.0.2），再启动游戏。";
++end
+diff --git a/profiles/chn-pc/common.lua b/profiles/chn-pc/common.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..15b77d8c7302589b63a0d33bc0a82dada6a65968
+--- /dev/null
++++ b/profiles/chn-pc/common.lua
+@@ -0,0 +1,61 @@
++-- Shared by chn-pc and chn-pc-zhs. Starts from the upstream CHN profile; the
++-- Steam release numbers its system archive differently, so only the parts
++-- checked against the Steam data are re-pointed here.
++include(root.BasePaths.RootProfilesDir .. "/chn/game.lua");
++
++-- The Steam executable is a newer engine build than the one CHN stands for.
++root.Vm.GameInstructionSet = InstructionSet.NOAH;
++root.Vm.ScrWorkMesStructSize = 10;
++root.Vm.ScrWorkMaskCount = 3;
++root.Vm.ScrWorkMaskStructSize = 10;
++root.Vm.ScrWorkMaskPri2Offset = 7;
++root.UseMoviePriority = true;
++-- The scripts fill the wave list (10:30), but no picture is ever drawn with it. The original has room for 100.
++root.UseWaveEffects = true;
++root.WaveEffects = { WaveMaxCount = 100, BGWaveGridSize = { X = 160, Y = 90 } };
++root.PlatformId = 2097152; -- 0x200000, Game_Steam.exe 0x140057080
++do
++    local sv = root.ScriptVars;
++    sv.SW_MESWIN0TYPE = 4362;
++    sv.SW_CHA1ROTX_OFS = 2502;
++    sv.SW_CHA1ROTY_OFS = 2503;
++    sv.SW_CHA1ROTZ_OFS = 2504;
++end
++
++-- the default keys of this release (0x1400475f0) where they differ from the shared table
++do
++    local SC, keys = KeyboardScanCode, root.Input.KBcustom;
++    keys[6] = {SC._DELETE};
++    keys[54] = nil;
++    keys[55] = {SC._F4};
++    keys[56] = {SC._F5};
++    keys[57] = {SC._F6};
++    keys[58] = {SC._F9};
++    keys[59] = {SC._F7};
++    keys[60] = {SC._F11};
++    keys[61] = {SC._ESCAPE};
++    keys[62] = {SC._F10};
++    keys[64] = {SC._LSHIFT, SC._RSHIFT};
++end
++
++-- resources/chn/icondata is not part of the pinned checkout
++root.WindowIconPath = nil;
++root.CursorArrowPath = nil;
++root.CursorPointerPath = nil;
++
++include(root.BasePaths.RootProfilesDir .. "/chn-pc/vfs.lua");
++
++-- The interface is the original's code (src/games/noah); the save file has the format of the PC release.
++root.GameSpecific = { Type = GameSpecificType.NOAH };
++root.SaveData = { Type = SaveDataType.None, WriteSystemDataOnBackground = true, SaveFilePath = root.BasePaths.RootSavesDir .. "/" .. ChnPcId .. "/SYSTEM" };
++root.TitleMenu = nil;
++
++-- The upstream wait icon uses a stale key and frame coordinates outside the
++-- Steam sheet (system 30 is 600 pixels high). Disabled until it is measured.
++root.Dialogue.WaitIconCurrentType = WaitIconType.None;
++
++-- Hover areas missing from the upstream CHN message box. The button centres are
++-- the same as in the CC profile, so its areas are used (not checked in game).
++root.SysMesBoxDisplay.ButtonYesHoverBounds = { X = 1128, Y = 847, Width = 141, Height = 103 };
++root.SysMesBoxDisplay.ButtonNoHoverBounds = { X = 1224, Y = 744, Width = 156, Height = 121 };
++root.SysMesBoxDisplay.ButtonOkHoverBounds = { X = 0, Y = 0, Width = 0, Height = 0 };
+diff --git a/profiles/chn-pc/game.lua b/profiles/chn-pc/game.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..ebd09b8e3589efd8889f4a5977b6ec16d321fc0a
+--- /dev/null
++++ b/profiles/chn-pc/game.lua
+@@ -0,0 +1,4 @@
++-- CHAOS;HEAD NOAH, Steam, Japanese game data.
++ChnPcId = "chn-pc";
++ChnPcGameDir = root.BasePaths.RootGamedataDir .. "/chn-pc";
++include(root.BasePaths.RootProfilesDir .. "/chn-pc/common.lua");
+diff --git a/profiles/chn-pc/json.lua b/profiles/chn-pc/json.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed07bd8b72d27dd0231b4d405652d8c8bed07a8e
+--- /dev/null
++++ b/profiles/chn-pc/json.lua
+@@ -0,0 +1,86 @@
++-- Minimal JSON reader for the LanguageBarrier configuration shipped with a
++-- translation (patchdef.json). Returns nil if the file cannot be read.
++local function decode(text)
++    local pos = 1
++    local value
++
++    local function skip()
++        pos = text:find("[^ \t\r\n]", pos) or #text + 1
++    end
++
++    local escapes = { b = "\b", f = "\f", n = "\n", r = "\r", t = "\t" }
++
++    local function str()
++        local parts = {}
++        pos = pos + 1
++        while true do
++            local stop = assert(text:find('["\\]', pos), "unterminated string")
++            parts[#parts + 1] = text:sub(pos, stop - 1)
++            if text:sub(stop, stop) == '"' then
++                pos = stop + 1
++                return table.concat(parts)
++            end
++            local c = text:sub(stop + 1, stop + 1)
++            if c == "u" then
++                local code = tonumber(text:sub(stop + 2, stop + 5), 16)
++                pos = stop + 6
++                if code >= 0xD800 and code < 0xDC00 then
++                    local low = tonumber(text:sub(pos + 2, pos + 5), 16)
++                    code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
++                    pos = pos + 6
++                end
++                parts[#parts + 1] = utf8.char(code)
++            else
++                parts[#parts + 1] = escapes[c] or c
++                pos = stop + 2
++            end
++        end
++    end
++
++    function value()
++        skip()
++        local c = text:sub(pos, pos)
++        if c == '"' then return str() end
++        if c == "{" or c == "[" then
++            local close = c == "{" and "}" or "]"
++            local result = {}
++            pos = pos + 1
++            skip()
++            while text:sub(pos, pos) ~= close do
++                if c == "{" then
++                    local key = str()
++                    skip()
++                    pos = pos + 1 -- ':'
++                    result[key] = value()
++                else
++                    result[#result + 1] = value()
++                end
++                skip()
++                if text:sub(pos, pos) == "," then
++                    pos = pos + 1
++                    skip()
++                end
++                assert(pos <= #text, "unterminated container")
++            end
++            pos = pos + 1
++            return result
++        end
++        local word = assert(text:match("^[-+%.%w]+", pos), "bad value")
++        pos = pos + #word
++        if word == "true" then return true end
++        if word == "false" then return false end
++        if word == "null" then return nil end
++        return tonumber(word)
++    end
++
++    return value()
++end
++
++function ReadJsonFile(path)
++    local file = io.open(path, "rb")
++    if not file then return nil end
++    local text = file:read("a")
++    file:close()
++    if text:sub(1, 3) == "\239\187\191" then text = text:sub(4) end
++    return decode(text)
++end
+diff --git a/profiles/chn-pc/vfs.lua b/profiles/chn-pc/vfs.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..007505d6b6b8ededc6c7901dcdb858ad4e9fe16f
+--- /dev/null
++++ b/profiles/chn-pc/vfs.lua
+@@ -0,0 +1,20 @@
++-- Steam release (App 1961950): CRI CPK archives under Data/. ChnPcGameDir is
++-- set by the including profile, because the host links the game folder under
++-- the id of the launched profile.
++local dataDir = ChnPcGameDir .. "/Data";
++
++root.Vfs = {
++    Mounts = {
++        ["script"] = {dataDir .. "/script.cpk"},
++        ["system"] = {dataDir .. "/system.cpk"},
++        ["bgm"] = {dataDir .. "/bgm.cpk"},
++        ["se"] = {dataDir .. "/se.cpk"},
++        ["sysse"] = {dataDir .. "/sysse.cpk"},
++        ["voice"] = {dataDir .. "/voice.cpk"},
++        ["bg"] = {dataDir .. "/bg.cpk"},
++        ["chara"] = {dataDir .. "/chara.cpk"},
++        ["mask"] = {dataDir .. "/mask.cpk"},
++        ["movie"] = {dataDir .. "/movie.cpk"},
++        ["mes"] = {dataDir .. "/mes00.cpk"}
++    }
++};

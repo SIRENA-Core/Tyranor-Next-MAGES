@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 15:51:54 -0800
+Subject: [PATCH] tyn: count the samples of movie audio without timestamps
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。部分 USM 影片（Steam 版 CHAOS;HEAD NOAH，MPEG-1 + HCA）解码出的音频帧没有时间戳（AV_NOPTS_VALUE），音频时钟一直停在 0，播放器以为画面超前，把每帧间隔加倍：影片半速播放，ASS 字幕跟着晚出现。没有时间戳时按已排队的采样数累计；有时间戳的影片计算不变。在 MuMu 模拟器（Android 15）上用 chn-pc-zhs 的 OP 验证：主时钟与实际时间一致，字幕按时出现。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/audio/openal/ffmpegaudioplayer.cpp b/src/audio/openal/ffmpegaudioplayer.cpp
+index eb1d3478e55f7f91dc9776bdc72d50dfea65c4e4..55ddf2ec16e1ebb81bc04f794b3619012b594914 100644
+--- a/src/audio/openal/ffmpegaudioplayer.cpp
++++ b/src/audio/openal/ffmpegaudioplayer.cpp
+@@ -77,6 +77,8 @@ void FFmpegAudioPlayer::Unload() {
+   alDeleteSources(1, &ALSource);
+   alGenSources(1, &ALSource);
+   First = true;
++  NextSample = 0;
++  QueuedSerial = 0;
+ }
+ 
+ void FFmpegAudioPlayer::FillAudioBuffers() {
+@@ -90,13 +92,21 @@ void FFmpegAudioPlayer::FillAudioBuffers() {
+       }
+       if (aFrame.Serial == INT32_MIN) break;
+ 
++      // the HCA audio of some USM movies has no timestamps: its samples are counted, from the start again after a seek
++      // (the end of a looping movie)
++      if (aFrame.Serial != QueuedSerial) {
++        QueuedSerial = aFrame.Serial;
++        NextSample = 0;
++      }
++      if (aFrame.Frame.pts().timestamp() != AV_NOPTS_VALUE)
++        NextSample = aFrame.Frame.pts().timestamp() * aFrame.Frame.sampleRate() *
++                     Player->AudioStream->AvStream.timeBase().getNumerator() /
++                     Player->AudioStream->AvStream.timeBase().getDenominator();
+       if (firstFrame) {
+-        BufferStartPositions[FirstFreeBuffer] =
+-            (int)(aFrame.Frame.pts().timestamp() * aFrame.Frame.sampleRate() *
+-                  Player->AudioStream->AvStream.timeBase().getNumerator() /
+-                  Player->AudioStream->AvStream.timeBase().getDenominator());
++        BufferStartPositions[FirstFreeBuffer] = (int)NextSample;
+         firstFrame = false;
+       }
++      NextSample += aFrame.Frame.samplesCount();
+ 
+       int64_t delay =
+           swr_get_delay(AudioConvertContext, aFrame.Frame.sampleRate());
+diff --git a/src/audio/openal/ffmpegaudioplayer.h b/src/audio/openal/ffmpegaudioplayer.h
+index aa986c9fb859f4b095cbc52a574480ca725f6c49..3b78c1869374dea2bb42d11765b90b1e6c2bf008 100644
+--- a/src/audio/openal/ffmpegaudioplayer.h
++++ b/src/audio/openal/ffmpegaudioplayer.h
+@@ -32,6 +32,8 @@ class FFmpegAudioPlayer : public Audio::FFmpegAudioPlayer {
+   int FirstFreeBuffer = 0;
+   int FreeBufferCount = AudioBufferCount;
+   int BufferStartPositions[AudioBufferCount] = {};
++  int64_t NextSample = 0;  // of the audio that is queued
++  int QueuedSerial = 0;
+   bool First = true;
+ };
+ 

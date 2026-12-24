@@ -342,6 +342,58 @@
       {
         "file": "0084-tyn-downscale-textures-exceeding-GL_MAX_TEXTURE_SIZE.patch",
         "sha256": "3b1d20e7f14bfc758d03dd7075854daf6e618465f8ae975ee3677e0b52681242"
+      },
+      {
+        "file": "0085-tyn-per-file-archive-redirects-in-the-VFS.patch",
+        "sha256": "f75e9e3e7b2dfabd772c7d7d20d7ffa8e1d6d6f30550b941dc4c6b24a027daeb"
+      },
+      {
+        "file": "0086-tyn-draw-a-game-character-table-from-a-TrueType-font.patch",
+        "sha256": "0e3058e76a799ee76026cbeb706dc900855c3b12fa1004fd87d7ccbec872c4f5"
+      },
+      {
+        "file": "0087-tyn-do-not-write-past-the-2D-mask-slots.patch",
+        "sha256": "16c30312b33724eb22d951255882396a6b2d34e4b667b49c4eb2e2c09d134a2c"
+      },
+      {
+        "file": "0088-tyn-a-key-pressed-and-released-within-a-frame-counts.patch",
+        "sha256": "fd0c8d7f4458d16ae0bc3ad6fef03e12c5b8f949144f6ba420ab9636a4168632"
+      },
+      {
+        "file": "0089-tyn-count-the-samples-of-movie-audio-without-timesta.patch",
+        "sha256": "c091b8d403e7f6e4c1eb239a17cc363098120beb6dfc7f38367e945631fb9dd7"
+      },
+      {
+        "file": "0090-tyn-every-movie-decoder-flushes-its-own-codec-after-.patch",
+        "sha256": "f7f455bbf55cbd976030d9f889287da5aa974d9a2c27b7208795551d48e2e1b1"
+      },
+      {
+        "file": "0091-tyn-a-profile-can-refuse-to-start-with-a-message.patch",
+        "sha256": "7b43d4a6e1544ab5034354fc79d6e296dc79b9985b1cfc5b55e8ad0c9174f9c9"
+      },
+      {
+        "file": "0092-tyn-jump-command-of-the-debug-mode.patch",
+        "sha256": "e9afb007e44aac58ac6357d64af6c0f1130d788643ac95c030475600fb40d4f7"
+      },
+      {
+        "file": "0093-tyn-CHAOS-HEAD-NOAH-original-code-translated-from-Ga.patch",
+        "sha256": "7a35b1fa088684b7694078948ffa0daf9222dff2e07c0f89308f39956c619aaa"
+      },
+      {
+        "file": "0094-tyn-CHAOS-HEAD-NOAH-surfaces-drawing-input-and-sound.patch",
+        "sha256": "356b4407c3b15265867bc6c916c7ddd35d9a87a800d9251389117c7d86601487"
+      },
+      {
+        "file": "0095-tyn-CHAOS-HEAD-NOAH-save-file.patch",
+        "sha256": "bc259ea38bda74bb89a016639461c5af694fe06a5c4591cbca23bfee95d760b8"
+      },
+      {
+        "file": "0096-tyn-CHAOS-HEAD-NOAH-Steam-instruction-set-and-engine.patch",
+        "sha256": "3dc56dac7d0e6ef61ea703a85bd4245f4b01af5d2f6de55fd6bb313ca9891ccb"
+      },
+      {
+        "file": "0097-tyn-add-the-Steam-CHAOS-HEAD-NOAH-profiles-Japanese-.patch",
+        "sha256": "07abfc2bc6501fd14fee04dd129ae36268644be8d28cf1ef2b6e9ceebf80feb4"
       }
     ]
   },

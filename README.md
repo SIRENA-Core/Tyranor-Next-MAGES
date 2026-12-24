@@ -53,7 +53,7 @@ impacto 原生触摸手势较少，纯触屏够不到强制快进、快速存档
 
 - **独立语言变体**：如《秋之回忆 6 ～三角波澜～》PC 版按文本封包区分 `mo6tw-pc`（日文）、`mo6tw-pc-zhs`（简体中文）、`mo6tw-pc-zht`（繁体中文），由 TYN 根据目录内实际存在的文本包自动匹配。
 - **替换脚本／资源包汉化**：如《命运石之门》（`sg-pc`，2018 简体汉化补丁替换 `script.mpk`、`system.mpk`、`bg.mpk`、`manual.mpk`）与《命运石之门 0》（`sg0-pc`，Steam PC 版加简体中文脚本），引擎直接读取覆盖后的档案与字库图集（同尺寸 PNG 伪装 `.DDS` 也可按内容识别）。
-- 依赖 Windows DLL Hook 的外挂汉化无法在 Android 端运行。
+- **依赖 Windows DLL Hook 的外挂汉化**：DLL 本身不能在 Android 上运行。《混沌头脑 NOAH》Steam 版的简体中文补丁 1.0.2（`chn-pc-zhs`）由宿主读取补丁自带的配置和资源并等价实现；其他此类汉化不保证可用。
 
 ### 存档与数据位置
 
@@ -87,6 +87,7 @@ TYN 根据游戏目录中的文件选择配置（profile），完整清单与识
 | 秋之回忆 6 ～三角波澜～ / Memories Off 6 ~T-Wave~ / メモリーズオフ6 ～T-wave～<br>Windows／Steam PC 版（日文、简体中文、繁体中文；简体汉化来源未登记） | `mo6tw-pc`<br>`mo6tw-pc-zhs`<br>`mo6tw-pc-zht` | **部分** | 简体中文版在真机（初期验证）与 MuMu 模拟器上验证了对话与存读档；宿主 0.4.8 测试的 PC 版在 MuMu 上可进入标题画面。 | 0.4.8 在 MuMu 上开场视频报不支持的编码；部分菜单沿用 PS3 布局与 PC 原版有差异；选项、百科和返回标题确认框缺原生界面，部分附加内容为占位项；无法直接读取 Steam 存档。详见 [`CHANGELOG.md`](CHANGELOG.md)。 |
 | 命运石之门 / STEINS;GATE / シュタインズ・ゲート<br>Steam PC 英文原版（AppID 412830）、2018 简体中文汉化补丁（汉化组名未登记） | `sg-pc` | **部分** | 在 MuMu 模拟器（Android 15）上验证真结局、手机邮件选词回复与电话分歧、时间跳跃翻牌钟、系统界面、存读档及 EXTRA（宿主 0.4.3 起可直接播放原版 Bink 1／2 视频）。 | 存档界面细节与原版有差异，标题子菜单触屏返回有缺陷，标题与菜单缺系统音效（`sysse`）；未测试真机。详见 [SG 适配记录](docs/steins-gate-steam-sghd.md)。 |
 | 命运石之门 0 / STEINS;GATE 0 / シュタインズ・ゲート ゼロ<br>Steam PC 版＋简体中文脚本（汉化组名与补丁版本未登记；宿主 0.4.4 起） | `sg0-pc` | **部分** | 在 MuMu 模拟器（Android 15）上验证主要系统界面、EXTRA、RINE、Amadeus 来电、手机状态保存与冷重启恢复、TYN 扫描启动及 B 线结局；可直接播放原版 Bink 2 视频。 | TYN 扫描需支持 `noneOf` 排除规则；标题旋转装饰、菜单系统音效（`sysse`）和标题子菜单触屏返回仍与原版有差异；未测试全部路线与真机。详见 [SG0 适配记录](docs/steins-gate-0-steam.md)。 |
+| 混沌头脑 NOAH / CHAOS;HEAD NOAH / カオスヘッド ノア<br>Steam PC 版＋简体中文补丁 1.0.2（呕吐蛙汉化组）；日文原版 | `chn-pc-zhs`<br>`chn-pc` | **部分** | 中文版在 MuMu 模拟器（Android 15）上验证从标题到结局、妄想触发、系统菜单各页、EXTRA、正式存读档与冷重启读档；4 个结局从新游戏自然走到，其余 5 个从该线开头跳入；手机与平板布局均检查。日文版验证到对话、主要菜单和冷重启读档。 | PC 原版无法启动，未做逐项画面对照；PC 存档导入未验证；声音只做测量、未实听；真机未测。详见 [NOAH 适配记录](docs/chaos-head-noah-steam.md)。 |
 
 ### 上游自带配置（未验证）
 
