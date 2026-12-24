@@ -402,6 +402,14 @@
       {
         "file": "0099-tyn-fix-the-misspelt-include-of-the-cclcc-switch-pro.patch",
         "sha256": "446358cd568a61e7d92c2adf937993cb138f54376f37a4daf586671f3524cb2f"
+      },
+      {
+        "file": "0100-tyn-CHAOS-HEAD-NOAH-portraits-take-the-face-by-its-r.patch",
+        "sha256": "087e1d2e110d334c7306fa06ab41e054d3c574ced3d37815cb14d5da5bb245dc"
+      },
+      {
+        "file": "0101-tyn-CHAOS-HEAD-NOAH-waves-on-the-captured-screen-and.patch",
+        "sha256": "86ac84865a9531c89b93d23379de13e9deaa94476fb1e8fe3a6bf842ec937490"
       }
     ]
   },
