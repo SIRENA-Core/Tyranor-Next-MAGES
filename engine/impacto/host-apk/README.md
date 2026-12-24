@@ -12,7 +12,7 @@ Tyranor Next 通过 Intent 启动本 APK；它没有桌面图标，本仓库负�
 - 上游 Java 源码（`ImpactoActivity` 与 SDL3 Java 层），构建时直接引用已校验的**补丁后检出**（固定提交 + 系列），不复制；SDL3 Java 层与上游一致；
 - 库 `libimpacto.so`（由 `tools/impacto/build-upstream.sh` 从同一个补丁后检出构建的候选库）；
 - 同一检出里的 `profiles/`、`resources/`、着色器和 `gamedefinitions.lua`，构建时暂存到 `build/`，不写回源码目录；
-- TYN 自有的类：`ImpactoLaunchActivity`、`TyranorImpactoActivity`，以及屏幕按键与虚拟鼠标（`TouchControls`、`TouchKeys`、`TouchPrefs`，见下文）。
+- TYN 自有的类：`ImpactoLaunchActivity`、`TyranorImpactoActivity`，存档目录（`ImpactoSaveDir`），以及屏幕按键与虚拟鼠标（`TouchControls`、`TouchKeys`、`TouchPrefs`，见下文）。
 
 ## 宿主做了什么
 
@@ -26,9 +26,13 @@ Tyranor Next 通过 Intent 启动本 APK；它没有桌面图标，本仓库负�
 
 原生代码经 JNI 在 Activity 实例上调用后三者，因此重写会被命中。
 
-数据根下由上游自己创建 `gamedata/`、`patches/`、`saves/`；宿主只在 `gamedata/<profile>` 建一个指向游戏目录的符号链接，
-上游即按 `RootGamedataDir/<profile>/<档案>` 找到数据，无需复制。存档与 `userconfig.toml` 因此按游戏隔离。
-链接位置已存在真实目录或文件时拒绝替换。
+数据根下由上游自己创建 `gamedata/`、`patches/`、`saves/`；宿主在 `gamedata/<profile>` 建一个指向游戏目录的符号链接，
+上游即按 `RootGamedataDir/<profile>/<档案>` 找到数据，无需复制。`userconfig.toml` 因此按游戏隔离。
+该链接位置已存在真实目录或文件时拒绝替换。
+
+存档：`ImpactoSaveDir` 把 `saves/<profile>` 做成指向 `<游戏目录>/savedata/MAGES/<profile>/` 的符号链接，引擎不用改（上游 `mo6tw` 的存档路径是相对工作目录的 `resources/mo6tw/savedata`，链接建在那里）。
+它在 `:game` 进程的 `onCreate` 里、引擎启动之前运行，因此不会有游戏正在写这些文件。旧版的真实目录先逐个复制到游戏目录（临时文件、校验、改名，不覆盖已有文件），全部成功后才移到 `saves-backup/` 并换成链接，中途被杀则下次重做。
+游戏目录不可用（写不了，或路径经链接跳出游戏目录）时链接改指 `saves-fallback/<profile>` 并提示用户；恢复后把期间的存档移回，`<profile>.baseline` 记录回退开始时两边相同的文件，据此判断能否直接更新，不能判断就两份都留。
 
 屏幕按键：纯触屏设备够不到自动、快进、快速存档、系统菜单等只有键盘／手柄入口的操作，`TouchControls` 在 SDL 的布局上加一个小悬浮球和按键条（见仓库根 README [触控、屏幕按键与虚拟鼠标](../../../README.md#触控屏幕按键与虚拟鼠标)）。
 它只往 SDL 送真实的键盘与鼠标事件（`SDLActivity.onNativeKeyDown/Up`、`onNativeMouse`），不碰引擎，所有 profile 通用；只有它自己的几个视图接收触摸，其余触摸仍直达游戏。`SETTINGS` 里的 `touchControls: false` 经启动器转给游戏 Activity（只有宿主自己能设这个额外参数，游戏 Activity 不导出）。
@@ -80,5 +84,5 @@ Tyranor Next 通过 Intent 启动本 APK；它没有桌面图标，本仓库负�
 
 - 仅 Android 11（API 30）及以上：需要「所有文件访问」才能经路径读取游戏目录。
 - 每个进程只跑一个游戏；游戏 Activity 结束时宿主结束进程，避免 SDL 的进程级状态残留。
-- 数据根与存档在宿主的内部私有目录内（`files/games/<gameKey>/`），主 App 无法管理或同步。外部存储（含 `Android/data`）是 FUSE，不允许建符号链接，已在真机上确认，所以数据根必须放在内部存储。
+- 数据根（引擎设置、存档备份与暂存）在宿主的内部私有目录内（`files/games/<gameKey>/`），主 App 无法读取；存档本身在游戏目录里。外部存储（含 `Android/data`）是 FUSE，不允许建符号链接，已在真机上确认，所以数据根必须放在内部存储。
 - 当前各游戏的适配等级、实测范围与已知限制统一见仓库根 README [支持的游戏](../../../README.md#支持的游戏)（早期初版曾在真机荣耀 PPG-AN00 上验证过 `mo6tw-pc-zhs` 进入对话，后续 `sg-pc`、`sg0-pc` 等主要在 MuMu 模拟器验证，真机回归尚待补齐）。

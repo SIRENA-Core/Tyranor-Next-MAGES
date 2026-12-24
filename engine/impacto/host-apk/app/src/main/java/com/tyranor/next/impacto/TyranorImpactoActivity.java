@@ -3,11 +3,13 @@ package com.tyranor.next.impacto;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Process;
+import android.util.Log;
 import android.widget.Toast;
 
 import com.committeeofzero.impacto.ImpactoActivity;
 
 import java.io.File;
+import java.io.IOException;
 
 /**
  * Tyranor host around upstream's {@link ImpactoActivity} (its Java layer is used as shipped; engine changes live in the
@@ -24,6 +26,10 @@ import java.io.File;
  * Not exported; started only by {@link ImpactoLaunchActivity} after validation.
  */
 public final class TyranorImpactoActivity extends ImpactoActivity {
+    private static final String TAG = "ImpactoHost";
+    /** Set once per process: from then on an engine may be running, and the save link must not change under it. */
+    private static boolean savesPrepared;
+
     private ImpactoRequest request;
     private File externalFilesDir;
     private File internalFilesDir;
@@ -34,10 +40,36 @@ public final class TyranorImpactoActivity extends ImpactoActivity {
         externalFilesDir = getExternalFilesDir(null);
         internalFilesDir = getFilesDir();
         request = ImpactoIntents.read(getIntent());
+        if (request != null && !savesPrepared) {
+            savesPrepared = true;
+            prepareSaves();
+        }
         super.onCreate(savedInstanceState);
         // Touch-only devices cannot reach Auto, Skip, quick save or the system menu otherwise (see TouchControls).
         if (getIntent().getBooleanExtra(ImpactoSettings.EXTRA_TOUCH_CONTROLS, true)) {
             touchControls = TouchControls.attach(this, mLayout);
+        }
+    }
+
+    /**
+     * Makes the engine save into the game folder. Done here and not in {@link ImpactoLaunchActivity}: this is the only
+     * process the engine runs in and it has not started yet, so no running game can be writing these files.
+     */
+    private void prepareSaves() {
+        File root = ImpactoRequest.dataRoot(internalFilesDir, request.gameKey);
+        try {
+            ImpactoSaveDir.Result result = ImpactoSaveDir.prepare(new File(request.gameDir), request.profile, root,
+                    ImpactoSaveDir.engineSaveDir(internalFilesDir, root, request.profile));
+            if (!result.inGameDir) {
+                Log.w(TAG, "Saving to private storage, the game folder is unusable", result.reason);
+                Toast.makeText(this, R.string.saves_fallback, Toast.LENGTH_LONG).show();
+            } else if (result.keptBoth) {
+                Log.w(TAG, "Private saves differ from the game folder's; both were kept there");
+                Toast.makeText(this, R.string.saves_kept_both, Toast.LENGTH_LONG).show();
+            }
+        } catch (IOException | RuntimeException e) {
+            Log.e(TAG, "Could not prepare the save directory", e);
+            Toast.makeText(this, R.string.saves_unavailable, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -75,7 +107,8 @@ public final class TyranorImpactoActivity extends ImpactoActivity {
     @Override
     public String getChosenDirectory() {
         if (request != null) {
-            // Internal per-game root holding gamedata/<profile> (a link to the game folder), patches/ and saves/.
+            // Internal per-game root holding gamedata/<profile> (a link to the game folder), patches/ and the link
+            // to the saves (see ImpactoSaveDir).
             return ImpactoRequest.dataRoot(internalFilesDir, request.gameKey).getAbsolutePath();
         }
         return externalFilesDir != null ? externalFilesDir.getAbsolutePath() : super.getChosenDirectory();

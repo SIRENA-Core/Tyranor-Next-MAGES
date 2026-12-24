@@ -7,6 +7,9 @@
     <string name="game_dir_unreadable">The game folder cannot be read. Check that all files access is granted and the folder still exists.</string>
     <string name="storage_unavailable">Could not prepare this game\'s data folder.</string>
     <string name="another_game_running">Another game is running. Exit it before starting a different one.</string>
+    <string name="saves_fallback">The game folder is not writable. Saves are kept inside this app for now and move back once it is writable.</string>
+    <string name="saves_kept_both">The game folder already has different saves and they were kept. The ones from this app are next to them, with .private- in the name.</string>
+    <string name="saves_unavailable">Could not prepare the save folder. Saving may not work.</string>
     <!-- On-screen keys and mouse (TouchControls) -->
     <string name="touch_hint_ok">OK</string>
     <string name="touch_hint_back">Back</string>

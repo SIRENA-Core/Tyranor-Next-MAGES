@@ -62,7 +62,8 @@
 - `AndroidManifest.xml` 与编译产物严禁声明 `LAUNCHER`、`LEANBACK_LAUNCHER` 或 `MAIN` 桌面入口。
 - 唯一导出入口为 `ImpactoLaunchActivity`（`exported="true"`），游戏运行窗口 `TyranorImpactoActivity` 保持 `exported="false"`、独立进程 `:game`，并在退出时终止进程，避免 SDL 进程级状态残留。
 - 所有 Intent 字段按不可信输入校验：`PROFILE` 须在 `ImpactoRequest.PROFILES` 白名单内；`GAME_DIR` 须为共享存储（`/storage/`、`/sdcard/`）下的规范化路径，拒绝 `.`、`..`、NUL 及其他应用的 `Android/data`、`Android/obb`；`GAME_KEY` 由宿主按 `SHA-256(profile + NUL + dir)` 前 12 字节重算，不符即拒绝；`TITLE` 限 200 字符、`SETTINGS` 限 2048 字符，未知或非法设置字段忽略。
-- 数据根固定在内部私有目录 `files/games/<gameKey>/`（外部存储为 FUSE 不支持符号链接），仅创建指向游戏目录的 `gamedata/<profile>` 符号链接，遇真实文件/目录时拒绝替换；`:game` 运行期间不改写 `userconfig.toml`。
+- 数据根固定在内部私有目录 `files/games/<gameKey>/`（外部存储为 FUSE 不支持符号链接），其中创建指向游戏目录的 `gamedata/<profile>` 符号链接（遇真实文件/目录时拒绝替换）和指向存档目录的 `saves/<profile>` 符号链接（旧的真实目录先迁移）；`:game` 运行期间不改写 `userconfig.toml`。
+- 存档默认写入 `<游戏根目录>/savedata/MAGES/<profile>/`（`ImpactoSaveDir`），不得改写该目录以外的原版存档；路径经符号链接跳出游戏目录时拒绝使用。迁移只在 `:game` 进程启动引擎之前执行，只补缺失文件、校验后才换链接，旧数据改名留作备份；写不了时回退到私有目录并提示用户。新增 profile 的存档路径必须位于 `RootSavesDir/<profile>/` 下，否则同步更新 `ImpactoSaveDir.engineSaveDir`。
 
 ### 与 Tyranor Next 的契约：`profiles.json`
 
