@@ -2,7 +2,7 @@
 
 Steam 版 `Game_Steam.exe`（x64，SHA-256 `c2d0ad68…`）的界面、对话、存档、妄想触发和部分脚本指令，由 `translate_ui.py` 从 Ghidra 反编译机械翻译成 `src/games/noah/noahcode.cpp`、`noahglobals.h`、`noahfuncs.h`。中文版还要重现 LanguageBarrier 对运行中程序的修改，公式和地址取自它的公开源码（[LanguageBarrier64](https://github.com/CommitteeOfZero/LanguageBarrier64) 的 `5988538`），实现在 `patchtext.cpp`，插入点写在 `ui_fixes.py` 的 `REPLACED`、`PATCHED`。原版全局变量保留原来的相对地址（一整块内存 `Emu::Mem` 对应 0x1401b2000..0x141df4000），所以反编译里的地址运算意思不变。绘制、输入、播放器、文件由手写的 `shim.cpp`、`noah.cpp`、`save.cpp` 提供。
 
-生成文件里只带代码实际读取的初始数据（约 40 KB：坐标、颜色、时间、字宽、字形顺序、CG 与音乐编号表）。表的长度和允许跟随的指针表写在 `ui_functions.txt` 的 `d`、`p` 行；生成器遇到着色器（`DXBC`、`RDEF`）或成句的文字会报错，表的终点不明也会报错。
+生成文件里只带代码实际读取的初始数据（约 40 KB：坐标、颜色、时间、字宽、字形顺序、CG 与音乐编号表）。表的长度和允许跟随的指针表写在 `ui_functions.txt` 的 `d`、`p` 行；表的终点不明时生成器会报错。它还会拦下带 `DXBC`、`RDEF` 标记的着色器，以及 7 个字符以上、以字母开头的连续 ASCII 文字；UTF-16、Shift-JIS、UTF-8 日文和更短的标识拦不住，增加表之后要自己看一遍生成的数据。
 
 | 文件 | 用途 |
 | --- | --- |

@@ -53,7 +53,7 @@ impacto 原生触摸手势较少，纯触屏够不到强制快进、快速存档
 
 - **独立语言变体**：如《秋之回忆 6 ～三角波澜～》PC 版按文本封包区分 `mo6tw-pc`（日文）、`mo6tw-pc-zhs`（简体中文）、`mo6tw-pc-zht`（繁体中文），由 TYN 根据目录内实际存在的文本包自动匹配。
 - **替换脚本／资源包汉化**：如《命运石之门》（`sg-pc`，2018 简体汉化补丁替换 `script.mpk`、`system.mpk`、`bg.mpk`、`manual.mpk`）与《命运石之门 0》（`sg0-pc`，Steam PC 版加简体中文脚本），引擎直接读取覆盖后的档案与字库图集（同尺寸 PNG 伪装 `.DDS` 也可按内容识别）。
-- 依赖 Windows DLL Hook 的外挂汉化无法在 Android 端运行。
+- **依赖 Windows DLL Hook 的外挂汉化**：DLL 本身不能在 Android 上运行。《混沌头脑 NOAH》Steam 版的简体中文补丁 1.0.2（`chn-pc-zhs`）由宿主读取补丁自带的配置和资源并等价实现；其他此类汉化不保证可用。
 
 ### 存档与数据位置
 
