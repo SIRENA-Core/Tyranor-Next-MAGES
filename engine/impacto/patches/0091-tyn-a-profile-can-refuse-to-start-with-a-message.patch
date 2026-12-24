@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 22:44:55 -0800
+Subject: [PATCH] tyn: a profile can refuse to start with a message
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。profile 可选字段 LoadError：配置脚本发现必需的外部文件缺失或损坏时写入说明，引擎弹出提示后退出，不再无声闪退，也不会带着不完整的配置启动。没有该字段的 profile 行为不变。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/profile/profile.cpp b/src/profile/profile.cpp
+index de9c286e854d240316121f9be0610bd81cf5518f..8c482fda413d52412be86aca95c09b75888e1ff0 100644
+--- a/src/profile/profile.cpp
++++ b/src/profile/profile.cpp
+@@ -3,6 +3,7 @@
+ #include <algorithm>
+ #include <ranges>
+ #include <ankerl/unordered_dense.h>
++#include <SDL3/SDL_messagebox.h>
+ #include "profile_internal.h"
+ #include "../io/physicalfilestream.h"
+ #include "../log.h"
+@@ -309,6 +310,14 @@ void ConfigureGameProfile() {
+ 
+   // Push the global onto the stack to load all the values later
+   lua_getglobal(LuaState, "root");
++
++  // optional: the profile found files it needs missing or damaged; tell the player instead of starting without them
++  std::string loadError;
++  if (TryGetMember<std::string>("LoadError", loadError)) {
++    ImpLog(LogLevel::Fatal, LogChannel::Profile, "{:s}\n", loadError);
++    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "impacto", loadError.c_str(), nullptr);
++    exit(1);
++  }
+ }
+ 
+ void ClearProfile() { ClearProfileInternal(); }

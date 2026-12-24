@@ -1,0 +1,320 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 22:44:55 -0800
+Subject: [PATCH] tyn: draw a game character table from a TrueType font
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。新增 FontType.Charset：剧本的字形编号按 profile 给出的字符表取码位，用 FreeType 从 ttf/otf 现场渲染（复用 ExternalFont）。可选 GlyphScale（字形相对字号的大小，同时改用只做竖向微调的 FT_LOAD_TARGET_LIGHT）、Baseline、Italic（按编号倾斜）。仅在 profile 声明该类型时启用。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2d877ba3ac0a22bbd4e593879c1a8b5de27a68fc..e50ff4623213406a190373f9ec95eff10684f484 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -54,6 +54,7 @@ set(Impacto_Src
+     src/text/dialoguepage.cpp
+ 
+     src/text/fonts/edgedetectedsinglevariablewidthsheetfont.cpp
++    src/text/fonts/charsetfont.cpp
+     src/text/fonts/externalfont.cpp
+     src/text/fonts/font.cpp
+ 
+diff --git a/src/profile/fonts.cpp b/src/profile/fonts.cpp
+index be84bafd7766b14a49ba181ae6cd1e4e9ab9ceff..048f9faa4d0dd4b9ce2181f7f078fef2a0fb8865 100644
+--- a/src/profile/fonts.cpp
++++ b/src/profile/fonts.cpp
+@@ -7,6 +7,25 @@
+ namespace Impacto {
+ namespace Profile {
+ 
++static std::u32string Utf8ToUtf32(std::string_view utf8) {
++  std::u32string result;
++  result.reserve(utf8.size());
++  for (size_t i = 0; i < utf8.size();) {
++    const uint8_t lead = static_cast<uint8_t>(utf8[i]);
++    const int length = lead < 0x80   ? 1
++                       : lead < 0xE0 ? 2
++                       : lead < 0xF0 ? 3
++                                     : 4;
++    char32_t codepoint = length == 1 ? lead : lead & (0x3F >> (length - 1));
++    for (int j = 1; j < length && i + j < utf8.size(); j++) {
++      codepoint = (codepoint << 6) | (static_cast<uint8_t>(utf8[i + j]) & 0x3F);
++    }
++    result.push_back(codepoint);
++    i += length;
++  }
++  return result;
++}
++
+ static std::vector<float> EnsureGetAdvanceWidths(const std::string_view name,
+                                                  float bitmapEmWidth) {
+   std::vector<float> advanceWidths;
+@@ -186,6 +205,22 @@ void LoadFonts() {
+             binaryPath, differenceFactor, intensityShift, alphaShift);
+       } break;
+ 
++      case Charset: {
++        const auto path = EnsureGetMember<std::string>("Path");
++        const auto utf8 = EnsureGetMember<std::string>("Charset");
++        const float emSize = bitmapEmHeight.value_or(32.0f);
++        const float spaceWidth =
++            TryGetMember<float>("SpaceWidth").value_or(emSize / 2.0f);
++        const float baseline = TryGetMember<float>("Baseline").value_or(0.88f);
++        const float glyphScale =
++            TryGetMember<float>("GlyphScale").value_or(1.0f);
++        std::vector<uint32_t> italic;
++        TryGetMember<std::vector<uint32_t>>("Italic", italic);
++        Fonts[name] =
++            new CharsetFont(path, Utf8ToUtf32(utf8), emSize, spaceWidth,
++                            baseline, name, glyphScale, std::move(italic));
++      } break;
++
+       case External:
+         ImpLog(LogLevel::Fatal, LogChannel::Profile,
+                "External fonts cannot be loaded from the profile for {:s}\n",
+diff --git a/src/text/fonts/charsetfont.cpp b/src/text/fonts/charsetfont.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a15cef4e672f7ac81eb00b27a82c935141ec40c
+--- /dev/null
++++ b/src/text/fonts/charsetfont.cpp
+@@ -0,0 +1,112 @@
++#include "font.h"
++
++#include "../../log.h"
++
++namespace Impacto::Fonts {
++
++CharsetFont::CharsetFont(std::string const& path, std::u32string charset,
++                         float emSize, float spaceWidth, float baseline,
++                         std::string const& logContext, float glyphScale,
++                         std::vector<uint32_t> italic)
++    : Font(FontType::Charset, emSize, emSize, OpacityCurve::Linear,
++           OpacityCurve::Linear),
++      Source(path, logContext),
++      SpaceWidth(spaceWidth),
++      GlyphScale(glyphScale),
++      Baseline(baseline) {
++  if (glyphScale != 1.0f) Source.SetLightHinting();
++  GlyphIndices.reserve(charset.size());
++  Spaces.reserve(charset.size());
++  size_t missing = 0;
++  for (const char32_t codepoint : charset) {
++    const uint32_t index = Source.GetGlyphIndex(codepoint);
++    if (index == 0) missing++;
++    GlyphIndices.push_back(index);
++    Spaces.push_back(codepoint == U' ');
++  }
++  Italic.resize(charset.size());
++  for (const uint32_t glyphId : italic)
++    if (glyphId < Italic.size()) Italic[glyphId] = true;
++  for (uint32_t i = 0; i < GlyphIndices.size(); i++)
++    Advances.push_back(glyphScale != 1.0f
++                           ? (float)GetAdvance(i, (int)emSize)
++                       : Spaces[i]
++                           ? spaceWidth
++                           : Source.GetGlyphAdvance(GlyphIndices[i], emSize));
++  ImpLog(LogLevel::Info, LogChannel::Profile,
++         "Charset font {:s}: {:d} characters, {:d} not in the font\n",
++         logContext, charset.size(), missing);
++}
++
++int CharsetFont::GetAdvance(uint32_t glyphId, int fontSize) {
++  constexpr uint16_t Unknown = 0xffff;
++  if (glyphId >= GlyphIndices.size() || fontSize <= 0) return 0;
++  std::vector<uint16_t>& advances = AdvancesOfSize[fontSize];
++  if (advances.empty()) advances.resize(GlyphIndices.size(), Unknown);
++  uint16_t& advance = advances[glyphId];
++  if (advance == Unknown)
++    advance = (uint16_t)(Spaces[glyphId]
++                             ? SpaceWidth * fontSize / BitmapEmWidth
++                             : Source.GetGlyphAdvance(
++                                   GlyphIndices[glyphId],
++                                   std::floor(fontSize * GlyphScale)));
++  return advance;
++}
++
++void CharsetFont::DrawGlyph(uint32_t glyphId, int fontSize, glm::vec2 pen,
++                            uint32_t color, float opacity) {
++  if (!Source.IsLoaded() || glyphId >= GlyphIndices.size() || Spaces[glyphId])
++    return;
++  const float size = std::floor(fontSize * GlyphScale);
++  if (size < 1.0f) return;
++  ProcessedTextGlyph glyph;
++  glyph.Colors = {color, color};
++  glyph.CharId = GlyphIndices[glyphId];
++  glyph.Opacity = 1.0f;
++  glyph.DestRect = RectF(pen.x, pen.y, size, size);
++  glyph.Position = pen;
++  glm::mat4 transformation(1.0f);
++  if (Italic[glyphId]) {  // slanted by a third around the origin
++    transformation[1][0] = -1.0f / 3.0f;
++    transformation[3][0] = pen.y / 3.0f;
++  }
++  Source.DrawProcessedText(std::span<const ProcessedTextGlyph>(&glyph, 1),
++                           opacity, 0.0f, RendererOutlineMode::None, nullptr,
++                           transformation);
++}
++
++ProcessedTextGlyph CharsetFont::PlaceGlyph(uint32_t glyphId,
++                                           glm::vec2 position, float fontSize,
++                                           DialogueColorPair colors,
++                                           float opacity) const {
++  return ProcessedTextGlyph{
++      .Colors = colors,
++      .CharId = glyphId,
++      .Opacity = opacity,
++      .DestRect = RectF(position.x, position.y,
++                        (fontSize / BitmapEmWidth) * GetAdvanceWidth(glyphId),
++                        fontSize),
++      .Position = position,
++  };
++}
++
++void CharsetFont::DrawProcessedText(std::span<const ProcessedTextGlyph> text,
++                                    float opacity, float outlineOpacity,
++                                    RendererOutlineMode outlineMode,
++                                    const SpriteSheet* maskedSheet,
++                                    glm::mat4 transformation) {
++  if (!Source.IsLoaded() || maskedSheet != nullptr) return;
++
++  // The external font draws FreeType glyph indices on a baseline
++  std::vector<ProcessedTextGlyph> glyphs(text.begin(), text.end());
++  for (ProcessedTextGlyph& glyph : glyphs) {
++    glyph.CharId =
++        glyph.CharId < GlyphIndices.size() ? GlyphIndices[glyph.CharId] : 0;
++    glyph.DestRect.Y += glyph.DestRect.Height * Baseline;
++    glyph.DestRect.Height *= GlyphScale;
++  }
++  Source.DrawProcessedText(glyphs, opacity, outlineOpacity, outlineMode,
++                           nullptr, transformation);
++}
++
++}  // namespace Impacto::Fonts
+diff --git a/src/text/fonts/externalfont.cpp b/src/text/fonts/externalfont.cpp
+index 19c28cba5987a81cfedff1574c5f3b28be1d11ca..4eac9ec8a0432c58e3439c06c2f80478fee96f97 100644
+--- a/src/text/fonts/externalfont.cpp
++++ b/src/text/fonts/externalfont.cpp
+@@ -178,6 +178,21 @@ std::vector<ExternalFontShapedGlyph> ExternalFont::ShapeLine(
+   return glyphs;
+ }
+ 
++const int32_t ExternalFont::LightHinting = FT_LOAD_TARGET_LIGHT;
++
++uint32_t ExternalFont::GetGlyphIndex(char32_t codepoint) const {
++  if (!IsLoaded()) return 0;
++  return FT_Get_Char_Index(FontImpl->FontFace.get(), codepoint);
++}
++
++float ExternalFont::GetGlyphAdvance(uint32_t glyphIndex, float fontSize) const {
++  if (!IsLoaded()) return fontSize;
++  FT_Face face = FontImpl->FontFace.get();
++  FT_Set_Pixel_Sizes(face, 0, static_cast<FT_UInt>(std::round(fontSize)));
++  if (FT_Load_Glyph(face, glyphIndex, LoadFlags) != 0) return fontSize;
++  return static_cast<float>(face->glyph->advance.x) / 64.0f;
++}
++
+ ExternalFont::CachedGlyph const& ExternalFont::GetOrRenderGlyph(
+     uint32_t glyphIndex, uint32_t pixelSize) {
+   Impl::GlyphCacheKey key{glyphIndex, pixelSize};
+@@ -191,7 +206,7 @@ ExternalFont::CachedGlyph const& ExternalFont::GetOrRenderGlyph(
+   FT_Set_Pixel_Sizes(FontImpl->FontFace.get(), 0,
+                      static_cast<FT_UInt>(pixelSize));
+ 
+-  if (FT_Load_Glyph(FontImpl->FontFace.get(), glyphIndex, FT_LOAD_DEFAULT) !=
++  if (FT_Load_Glyph(FontImpl->FontFace.get(), glyphIndex, LoadFlags) !=
+       0) {
+     ImpLog(LogLevel::Warning, LogChannel::Profile,
+            "Could not load glyph {:d}\n", glyphIndex);
+diff --git a/src/text/fonts/font.h b/src/text/fonts/font.h
+index dfee74217625285fb64f1acdeca901d1051b2c62..ae6214866dbce973dbc004048470525c7eef3d8a 100644
+--- a/src/text/fonts/font.h
++++ b/src/text/fonts/font.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include <ankerl/unordered_dense.h>
++
+ #include <span>
+ #include <string>
+ #include <string_view>
+@@ -20,6 +22,7 @@ enum class FontType : uint8_t {
+   EdgeDetectedSingleSheet,
+   EdgeDetectedSingleVariableWidthSheet,
+   External,
++  Charset,
+ };
+ 
+ enum class OpacityCurve : uint8_t {
+@@ -359,6 +362,12 @@ class ExternalFont final : public Font {
+ 
+   std::vector<ExternalFontShapedGlyph> ShapeLine(std::string_view text,
+                                                  float fontSize, float& width);
++  // FreeType glyph index of a code point (0 = missing) and its advance in
++  // pixels at the given size.
++  uint32_t GetGlyphIndex(char32_t codepoint) const;
++  float GetGlyphAdvance(uint32_t glyphIndex, float fontSize) const;
++  // hint only vertically (FT_LOAD_TARGET_LIGHT)
++  void SetLightHinting() { LoadFlags = LightHinting; }
+ 
+   using Font::DrawProcessedText;
+   void DrawProcessedText(
+@@ -390,10 +399,56 @@ class ExternalFont final : public Font {
+ 
+   CachedGlyph const& GetOrRenderGlyph(uint32_t glyphIndex, uint32_t pixelSize);
+ 
++  static const int32_t LightHinting;
++  int32_t LoadFlags = 0;
++
+   void Reset();
+ 
+   struct Impl;
+   Impl* FontImpl;
+ };
+ 
++// A game whose script text indexes its own character table, drawn from a
++// TrueType/OpenType file: glyph id N is the N-th code point of the table.
++class CharsetFont final : public Font {
++ public:
++  CharsetFont(std::string const& path, std::u32string charset, float emSize,
++              float spaceWidth, float baseline, std::string const& logContext,
++              float glyphScale = 1.0f, std::vector<uint32_t> italic = {});
++
++  using Font::DrawProcessedText;
++  void DrawProcessedText(
++      std::span<const ProcessedTextGlyph> text, float opacity,
++      float outlineOpacity,
++      RendererOutlineMode outlineMode = RendererOutlineMode::None,
++      const SpriteSheet* maskedSheet = nullptr,
++      glm::mat4 transformation = glm::mat4(1.0f)) override;
++
++  ProcessedTextGlyph PlaceGlyph(uint32_t glyphId, glm::vec2 position,
++                                float fontSize, DialogueColorPair colors,
++                                float opacity) const override;
++
++  float GetAdvanceWidth(uint32_t glyphId) const override {
++    return glyphId < Advances.size() ? Advances[glyphId] : BitmapEmWidth;
++  }
++
++  // Whole pixels to the next glyph of a text of the given size.
++  int GetAdvance(uint32_t glyphId, int fontSize);
++  // One glyph, `pen` is its origin on the baseline.
++  void DrawGlyph(uint32_t glyphId, int fontSize, glm::vec2 pen, uint32_t color,
++                 float opacity);
++
++ private:
++  ExternalFont Source;
++  std::vector<uint32_t> GlyphIndices;
++  std::vector<float> Advances;
++  std::vector<bool> Spaces, Italic;
++  ankerl::unordered_dense::map<int, std::vector<uint16_t>> AdvancesOfSize;
++  float SpaceWidth;
++  // Size of the glyphs in relation to the size of the text.
++  float GlyphScale;
++  // Distance of the baseline below the top of a line, in line heights.
++  float Baseline;
++};
++
+ }  // namespace Impacto::Fonts

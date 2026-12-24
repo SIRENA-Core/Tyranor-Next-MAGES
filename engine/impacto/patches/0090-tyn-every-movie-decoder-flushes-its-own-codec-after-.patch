@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 16:07:36 -0800
+Subject: [PATCH] tyn: every movie decoder flushes its own codec after a seek
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。循环影片回到开头时，音频解码线程调用 avcodec_flush_buffers 清的是视频流的解码器，与正在解码的视频线程撞车，概率性崩溃在 mpeg_decode_mb（MPEG-1 影片）。改为各线程只清自己的解码器。影响所有用 FFmpeg 播放影片的 profile：没有音轨或不循环的影片行为不变；带音轨的循环影片，从第二轮起音频解码器会被真正清空（以前没有清），开头的声音可能与以前不同。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/video/ffmpegplayer.cpp b/src/video/ffmpegplayer.cpp
+index 396dd5c4a03d9afac8d3ca4c6ac5fa6004c51dc1..7c8f4c9a668e713444ddfbea97c3eee2296ee20d 100644
+--- a/src/video/ffmpegplayer.cpp
++++ b/src/video/ffmpegplayer.cpp
+@@ -611,7 +611,8 @@ void FFmpegPlayer::Decode(FFmpegStream<MediaType>& stream) {
+             break;
+           }
+           if (prevSerial != stream.CurrentPacketSerial) {
+-            avcodec_flush_buffers(VideoStream->CodecContext.raw());
++            // its own decoder: the other one is in use by its thread
++            avcodec_flush_buffers(stream.CodecContext.raw());
+             if constexpr (MediaType == AVMEDIA_TYPE_AUDIO) {
+               AudioPlayer->Stop();
+             }

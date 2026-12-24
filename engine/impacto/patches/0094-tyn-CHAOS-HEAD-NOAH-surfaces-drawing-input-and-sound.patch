@@ -1,0 +1,1771 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 22:44:55 -0800
+Subject: [PATCH] tyn: CHAOS HEAD NOAH surfaces drawing input and sound for the
+ original code
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。手写外壳：shim.cpp 贴图与绘制，noah.cpp 每帧更新、点击区、场景图层与播放器对象（单声道按原版声像 0.7071 居中），patchtext.cpp 重现 LanguageBarrier（LanguageBarrier64 5988538）对运行中程序的修改：TTF 文字的字号、字宽、断行与各界面绘制，标题 blue sky 点击区，语音时不压低音乐等；没有汉化补丁时不起作用。手指拖动等于滚轮，Android 返回键等于右键；日文原版的 blue sky 点击区同样移到文字上。由后面的指令集补丁加入构建。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 与 chn-pc 验证画面、触屏操作；音量用测试库导出的波形测量，没有实听。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/games/noah/noah.cpp b/src/games/noah/noah.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0fe45c7eb93845dffe3a85f6b530e51af810d7f
+--- /dev/null
++++ b/src/games/noah/noah.cpp
+@@ -0,0 +1,616 @@
++// What the engine calls of the CHAOS;HEAD NOAH interface: the update of a frame, the display threads, the scene
++// layers. Addresses are functions of Game_Steam.exe.
++#include "noah.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++#include <memory>
++#include <vector>
++
++#include "emu.h"
++#include "noahfuncs.h"
++#include "patchtext.h"
++#include "../../audio/audiochannel.h"
++#include "../../audio/audiostream.h"
++#include "../../audio/audiosystem.h"
++#include "../../io/vfs.h"
++#include "../../debugtools.h"
++#include "../../inputsystem.h"
++#include "../../log.h"
++#include "../../mem.h"
++#include "../../renderer/window.h"
++#include "../../profile/game.h"
++#include "../../profile/scriptinput.h"
++#include "../../profile/scriptvars.h"
++#include "../../renderer/renderer.h"
++#include "../../spritesheet.h"
++#include "../../text/dialoguepage.h"
++#include "../../video/videosystem.h"
++#include "../../vm/interface/input.h"
++#include "../../vm/vm.h"
++
++namespace Impacto {
++namespace Noah {
++
++using namespace Impacto::Vm::Interface;
++
++namespace {
++
++template <typename T>
++T& G(uint64_t address) {
++  return Emu::At<T>(address);
++}
++
++// ------------------------------------------------------------------------------------------------ hit areas
++
++// The list the draw code fills (0x141badf88, 0x48 bytes per area): used, group, index, shape, x, y, w, h (or three
++// points). 0x140062ee0 turns it into the flags 0x1419adf80 at the start of the next frame.
++struct Area {
++  uint8_t Used, Hit, Pad[2];
++  int Group, Index, Shape;
++  uint8_t Pad2[8];
++  float P[8];
++  float Pad3[2];
++  float InsideX, InsideY;
++};
++static_assert(sizeof(Area) == 0x48);
++
++// one flag per area: 0xffff of each of 32 groups
++uint8_t& HoverFlag(int group, int index) { return (&G<uint8_t>(0x1419adf80))[group * 0xffff + index]; }
++std::vector<std::pair<int, int>> Hover;  // the flags that are set
++
++void ClearHover() {
++  for (const auto& [group, index] : Hover) HoverFlag(group, index) = 0;
++  Hover.clear();
++}
++
++bool Contains(const Area& a, glm::vec2 p) {
++  if (a.Shape == 1) {
++    const auto side = [&](int i, int k) {
++      return (p.y - a.P[i + 1]) * (a.P[k] - a.P[i]) - (p.x - a.P[i]) * (a.P[k + 1] - a.P[i + 1]);
++    };
++    const float s0 = side(0, 2), s1 = side(2, 4), s2 = side(4, 0);
++    return (s0 > 0 && s1 > 0 && s2 > 0) || (s0 < 0 && s1 < 0 && s2 < 0);
++  }
++  return p.x >= a.P[0] && p.y >= a.P[1] && p.x <= a.P[0] + a.P[2] && p.y <= a.P[1] + a.P[3];
++}
++
++uint32_t MouseWentDown() {
++  uint32_t bits = 0;
++  if (Input::MouseButtonWentDown[SDL_BUTTON_LEFT] || Input::TouchTapCount == 1) bits |= 1;
++  if (Input::MouseButtonWentDown[SDL_BUTTON_RIGHT] || Input::TouchTapCount == 2 ||
++      Input::KeyboardButtonWentDown[SDL_SCANCODE_AC_BACK])
++    bits |= 2;
++  if (Input::MouseButtonWentDown[SDL_BUTTON_MIDDLE]) bits |= 4;
++  return bits;
++}
++
++void HitTest() {
++  ClearHover();
++  uint32_t& count = G<uint32_t>(0x141badf6c);
++  Area* areas = G<Area*>(0x141badf88);
++  const bool pointer = Input::CurrentInputDevice == Input::Device::Mouse ||
++                       Input::CurrentInputDevice == Input::Device::Touch;
++  for (uint32_t i = 0; pointer && i < count; i++) {
++    Area& a = areas[i];
++    if (!a.Used || a.Group < 0 || a.Group >= 32 || a.Index < 0 || a.Index >= 0xffff) continue;
++    // title: the original looks for "blue sky" far below its text (0x14002f480). LanguageBarrier moves the area to 140
++    // (BlueSkyPromptFix) and removes it with flag 1931 (TitleScreenRenderCHN); here the Japanese version has it too.
++    if (a.Group == 10 && a.Index == 0 && a.P[0] == 608.0f && a.P[1] == 328.0f) {
++      a.P[1] = 140.0f;
++      if (Patched() && GetFlag(1931)) continue;
++    }
++    if (a.Shape == 0) {
++      a.InsideX = std::clamp((Input::CurMousePos.x - a.P[0]) / a.P[2], 0.0f, 1.0f);
++      a.InsideY = std::clamp((Input::CurMousePos.y - a.P[1]) / a.P[3], 0.0f, 1.0f);
++    }
++    if (!Contains(a, Input::CurMousePos)) continue;
++    HoverFlag(a.Group, a.Index) = 1;
++    Hover.push_back({a.Group, a.Index});
++  }
++  count = 0;
++}
++
++bool KeyCustom(int index, bool isDown) {
++  const auto keys = KBcustom.find((uint8_t)index);
++  if (keys == KBcustom.end()) return false;
++  for (const auto code : keys->second)
++    if (isDown ? Input::KeyboardButtonIsDown[code] : Input::KeyboardButtonWentDown[code]) return true;
++  return false;
++}
++
++// ------------------------------------------------------------------------------------------------ sound
++
++// The sound code is the original's (0x140027180 every tick, the instructions 00:21..00:3E): requests, fades, volumes
++// and pauses of ten channels, in the order of the engine's channel numbers: 3 effects, 3 voices, the voice of the
++// backlog, 3 for music. It drives player objects, here on the engine's channels; one more plays the system sounds.
++// The channel positions of the scripts (6270..6289) end in 0x1405a7188..0x1405a71a0, which nothing reads: the
++// original has no 3D sound either (FUN_1400286b0).
++constexpr uint64_t PlayerBase = 0x141d90900, SystemPlayer = 0x141dc3df0, Archives = 0x141bb1850;
++constexpr size_t PlayerSize = 0x5218, ArchiveSize = 0xb3e0;
++constexpr int PlayerCount = 11;
++struct PlayerObject {
++  uint8_t Pad0[8], Valid, Pad1[4], Paused, Pad2[5], Loop, Pad3[4];
++  float Volume;  // +18
++  uint8_t Pad4[8];
++  int Samples, Rate;  // +24
++  uint8_t Pad5[12];
++  int64_t Position;  // +38
++  uint8_t Pad6[8];
++  int State;  // +48: 0 stopped, 3 playing, 4 at its end, 6 error
++  uint8_t Pad7[0x1d8 - 0x4c];
++  int64_t Milliseconds;  // +1d8
++};
++static_assert(offsetof(PlayerObject, Volume) == 0x18 && offsetof(PlayerObject, Samples) == 0x24 &&
++              offsetof(PlayerObject, Position) == 0x38 && offsetof(PlayerObject, State) == 0x48 &&
++              offsetof(PlayerObject, Milliseconds) == 0x1d8);
++bool FirstTick = false;
++
++// A file with one channel on both loudspeakers as the original's library (CRI Atom) places it: sin(pi / 4) on each
++// (0x14013a720 with the position 0 of 0x14012c798). OpenAL Soft would play it 1.5 dB lower.
++class CentredStream : public Audio::AudioStream {
++ public:
++  explicit CentredStream(std::unique_ptr<Audio::AudioStream> mono) : Mono(std::move(mono)) {
++    ChannelCount = 2;
++    SampleRate = Mono->SampleRate;
++    BitDepth = 16;
++    LoopStart = Mono->LoopStart;
++    LoopEnd = Mono->LoopEnd;
++    Duration = Mono->Duration;
++    ReadPosition = Mono->ReadPosition;
++    BaseStream = const_cast<Io::Stream*>(Mono->GetBaseStream());  // for its file number: the mouths follow the voice
++  }
++  ~CentredStream() override { BaseStream = nullptr; }  // the other stream's
++  int Read(void* buffer, int samples) override {
++    int16_t* const out = static_cast<int16_t*>(buffer);
++    const int count = Mono->Read(out, samples);
++    for (int i = count - 1; i >= 0; i--)
++      out[2 * i] = out[2 * i + 1] = (int16_t)std::lround(out[i] * 0.70710677f);
++    ReadPosition = Mono->ReadPosition;
++    return count;
++  }
++  void Seek(int samples) override {
++    Mono->Seek(samples);
++    ReadPosition = Mono->ReadPosition;
++  }
++
++ private:
++  std::unique_ptr<Audio::AudioStream> Mono;
++};
++
++PlayerObject& Player(int i) { return G<PlayerObject>(i == PlayerCount - 1 ? SystemPlayer : PlayerBase + i * PlayerSize); }
++Audio::AudioChannel& PlayerChannel(int i) {
++  return *Audio::Channels[i == PlayerCount - 1 ? (int)Audio::AC_SSE0 : (int)Audio::AC_SE0 + i];
++}
++int PlayerIndex(longlong object) {
++  const uint64_t address = (uint64_t)(object - (longlong)Emu::Mem) + Emu::Base;
++  if (address == SystemPlayer) return PlayerCount - 1;
++  const uint64_t offset = address - PlayerBase;
++  return offset % PlayerSize == 0 && offset / PlayerSize < PlayerCount - 1 ? (int)(offset / PlayerSize) : -1;
++}
++
++// what the player reports about its file (0x1400760a0)
++void ReadPlayer(int i) {
++  PlayerObject& o = Player(i);
++  if (o.State != 3) return;
++  const Audio::AudioChannel& c = PlayerChannel(i);
++  if (c.GetState() == Audio::ACS_Stopped) {
++    o.State = 4;
++    return;
++  }
++  // the count of samples goes on when the file loops
++  const int64_t position = (int64_t)((double)c.PositionInSeconds() * o.Rate);
++  const Audio::AudioStream* const stream = c.GetStream();
++  const int64_t length = stream ? stream->LoopEnd - stream->LoopStart : 0;
++  if (o.Loop && length > 0 && position < o.Position)
++    o.Position = position + (o.Position - position + length - 1) / length * length;
++  else
++    o.Position = position;
++}
++
++// volume and pause of the objects onto the channels
++void WritePlayer(int i) {
++  const PlayerObject& o = Player(i);
++  Audio::AudioChannel& c = PlayerChannel(i);
++  c.SetVolume(o.Volume);
++  if (o.Paused) c.Pause();
++  else c.Resume();
++}
++
++void UpdateSound() {
++  static bool ready = false;
++  if (!ready) {
++    ready = true;
++    for (int i = 0; i < PlayerCount; i++) {
++      Player(i).Valid = 1;
++      Player(i).Volume = 1.0f;
++    }
++    FUN_1400285e0();
++  }
++  for (int i = 0; i < PlayerCount; i++) ReadPlayer(i);
++  FUN_140027180();
++  using namespace Audio;
++  // the volumes of the objects are complete
++  GroupVolumes[ACG_BGM] = GroupVolumes[ACG_SE] = GroupVolumes[ACG_Voice] = 1.0f;
++  GroupVolumes[ACG_Movie] = (float)(G<uint32_t>(0x1417abdb8) * 0x32 / 100) * G<float>(0x1401efea4);
++  for (int i = 0; i < PlayerCount; i++) WritePlayer(i);
++}
++
++// what 0x140011260 does before it draws the layers of the scene: the TIPS notice, scrolling pictures, rain and snow
++void UpdateScene() {
++  uint32_t& notices = G<uint32_t>(0x1405afabc);
++  if (notices != 0 && !GetFlag(2490) && (ScrWork[2113] & 4) == 0) {
++    int* const list = &G<int>(0x1405afae0);  // tip, time, width of the name
++    if (list[1] < 0x4f4) {
++      list[1] += 8;
++    } else {
++      notices--;
++      std::memmove(list, list + 3, notices * 3 * sizeof(int));
++    }
++  }
++  int& slow = G<int>(0x1405378e0);
++  int& fast = G<int>(0x1405425a0);
++  slow = slow + 1 > 0x77f ? slow - 0x77f : slow + 1;
++  fast = fast + 2 > 0x77f ? fast - 0x77e : fast + 2;
++  FUN_14001b280();
++  FUN_14001c130();
++}
++
++}  // namespace
++
++bool AreaHovered(int group, int index) {
++  return group >= 0 && group < 32 && index >= 0 && index < 0xffff && HoverFlag(group, index) != 0;
++}
++
++// a key of the keyboard configuration went down (0x140026e70); the wheel stands for the backlog key
++longlong FUN_140026e70(uint index) {
++  if (index == 0x34 && (Input::MouseWheelDeltaY > 0 || Input::TouchFlickDown)) return 1;
++  if (!KeyCustom((int)index, false)) return 0;
++  for (const auto code : KBcustom[(uint8_t)index]) Input::KeyboardButtonWentDown[code] = false;  // counts once
++  return 1;
++}
++
++void SyncInput() {
++  G<uint32_t>(0x1405a70d0) = PADinputButtonIsDown;
++  G<uint32_t>(0x1405a70d4) = PADinputButtonWentDown;
++  G<uint32_t>(0x1405a6f74) = PADinputButtonRepeatDown;
++}
++
++void UpdateInput() {
++  Emu::Init();
++  SyncScripts();
++  HitTest();
++  SyncInput();
++  G<uint8_t>(0x1417add76) = 1;  // the pointer is in use
++  G<uint64_t>(0x140586a58) = 0;
++  G<uint64_t>(0x1417add90) = MouseWentDown();
++  // the message boxes only take the pad button: the way back on a touch screen
++  if ((ScrWork[3326] != 0 || ScrWork[3327] != 0) &&
++      (Input::KeyboardButtonWentDown[SDL_SCANCODE_AC_BACK] || Input::TouchTapCount == 2))
++    PADinputButtonWentDown |= G<uint32_t>(0x140872dd8);
++  G<uint64_t>(0x1417adda8) = (Input::MouseButtonIsDown[SDL_BUTTON_LEFT] || Input::TouchHeldDown ? 1u : 0u) |
++                             (Input::MouseButtonIsDown[SDL_BUTTON_RIGHT] ? 2u : 0u);
++  G<int>(0x1417addd0) = Input::MouseWheelDeltaY > 0 ? 1 : Input::MouseWheelDeltaY < 0 ? -1 : 0;
++  // the pointer in window pixels; here the window is 1920x1080
++  G<int>(0x141badf60) = (int)Input::CurMousePos.x;
++  G<int>(0x141badf68) = (int)Input::CurMousePos.y;
++  static glm::vec2 last = Input::CurMousePos;
++  // a finger dragging a list stands for the wheel, unless it holds a scroll bar
++  static float dragged = 0.0f;
++  constexpr float DragStep = 60.0f;
++  if (Input::CurrentInputDevice == Input::Device::Touch && Input::TouchHeldDown && !G<uint8_t>(0x1417add73)) {
++    dragged += Input::CurMousePos.y - last.y;
++    if (std::abs(dragged) >= DragStep) {
++      G<int>(0x1417addd0) = dragged > 0.0f ? 1 : -1;
++      dragged -= dragged > 0.0f ? DragStep : -DragStep;
++    }
++  } else {
++    dragged = 0.0f;
++  }
++  G<int>(0x1417ade00) = (int)(Input::CurMousePos.x - last.x);
++  G<int>(0x1417ade04) = (int)(Input::CurMousePos.y - last.y);
++  last = Input::CurMousePos;
++  G<float>(0x1417adf9c) = 1.0f;
++  G<float>(0x141badf78) = Profile::Game::DesignWidth;
++  G<float>(0x141badf7c) = Profile::Game::DesignHeight;
++  // the key held for skipping, read directly from the key states: a key code that is not used otherwise
++  G<uint32_t>(0x140872780) = 1;
++  G<uint8_t>(0x141bae7e0 + 1) = KeyCustom(0x32, true) ? 0x80 : 0;
++  // the vertex arena is refilled every frame
++  G<uint32_t>(0x140231c6c) = 0;
++  FirstTick = true;
++}
++
++void Tick(float dt) {
++  Emu::Init();
++  if (!FirstTick) {  // further ticks of a frame (debug speed): the clicks were taken
++    G<uint64_t>(0x140586a58) = 0;
++    G<uint64_t>(0x1417add90) = 0;
++    G<int>(0x1417addd0) = 0;
++    ClearHover();
++  }
++  FirstTick = false;
++  SyncInput();
++  G<uint8_t>(0x140543836) = 0;  // set when skip or auto was switched: the input of the tick is used up
++  // the vertex arena is refilled every frame
++  G<uint32_t>(0x140231c6c) = 0;
++  UpdateSound();
++  DescribeSurfaces();
++  G<uint8_t>(0x141d8be28) = Video::Players[0] && Video::Players[0]->IsPlaying;
++  uint32_t& mode = G<uint32_t>(0x1417ac2ec);  // 1 skip read text, 2 skip all, 4 auto
++  static bool forced = false;
++  if (DebugTools::ForcedSkip()) mode = (mode & ~3u) | 2;
++  else if (forced) mode &= ~3u;
++  forced = DebugTools::ForcedSkip();
++  FUN_14005df40();
++  UpdateScene();
++  PADinputButtonWentDown = G<uint32_t>(0x1405a70d4);
++  // what the rest of the engine asks for
++  SkipModeEnabled = (mode & 3) != 0;
++  AutoModeEnabled = (mode & 4) != 0;
++}
++
++// 0x140075fd0: plays a file of an archive (0x141bb1850: 6 voice, 7 effects, 8 music, 10 system sounds)
++undefined8 FUN_140075fd0(longlong object, undefined8 archive, undefined4 file) {
++  const int i = PlayerIndex(object);
++  if (i < 0) return 0x80000000;
++  PlayerObject& o = Player(i);
++  FUN_140075ca0(object);
++  o.Samples = o.Rate = 0;
++  o.Position = o.Milliseconds = 0;
++  o.State = 6;
++  const char* mount = nullptr;
++  switch ((archive - (uint64_t)&G<uint8_t>(Archives)) / ArchiveSize) {
++    case 6: mount = "voice"; break;
++    case 7: mount = "se"; break;
++    case 8: mount = "bgm"; break;
++    case 10: mount = "sysse"; break;
++    default: return 0x80000000;
++  }
++  Io::Stream* stream = nullptr;
++  if (Io::VfsOpen(mount, (uint32_t)file, &stream) != IoError_OK) return 0x80000000;
++  std::unique_ptr<Audio::AudioStream> sound{Audio::AudioStream::Create(stream)};
++  if (!sound || sound->SampleRate <= 0) return 0x80000000;
++  if (sound->ChannelCount == 1 && sound->BitDepth == 16) sound = std::make_unique<CentredStream>(std::move(sound));
++  o.Samples = sound->Duration;
++  o.Rate = sound->SampleRate;
++  o.Milliseconds = (int64_t)sound->Duration * 1000 / sound->SampleRate;
++  o.State = 3;
++  // the player repeats what the file marks as its loop; a file without one ends
++  const bool loop = o.Loop && sound->LoopEnd < sound->Duration;
++  PlayerChannel(i).Play(std::move(sound), loop, 0.0f);
++  WritePlayer(i);
++  return 0;
++}
++
++// 0x140075ca0: stops a player
++undefined8 FUN_140075ca0(longlong object) {
++  const int i = PlayerIndex(object);
++  if (i < 0) return 0x80000000;
++  PlayerChannel(i).Stop(0.0f);
++  Player(i).State = 0;
++  return 0;
++}
++
++// 0x1400286b0: levels of six loudspeakers from the positions 6270..6289, which nothing reads
++void FUN_1400286b0(uint) {}
++
++// 0x140050850: a movie ends the voices, and the effects unless flag 2488 keeps them
++void StopSoundForMovie() {
++  Emu::Init();
++  struct Request {
++    int File, Loop, AutoPlay, Pending;
++    uint8_t Rest[0x98 - 16];
++  };
++  Request* const requests = &G<Request>(0x1405a7110);
++  int* const running = &G<int>(0x1405a70d8);
++  for (int i = GetFlag(2488) ? 3 : 0; i < 6; i++) {
++    if (i < 3) {
++      FUN_140075ca0((longlong)&Player(i));
++      running[i] = 0;
++      ScrWork[4311 + i] = 0xffff;
++    }
++    requests[i].File = -1;
++    requests[i].Pending = 0;
++  }
++}
++
++bool QuestionnaireOpen() { return Emu::Mem && G<int>(0x14053208c) != 0; }
++
++// the debug mode restored the script variables: their music
++void RestoreMusic() {
++  Emu::Init();
++  const int file = ScrWork[4310];
++  int* const request = &G<int>(0x1405a7110 + 0x98 * (uint64_t)G<uint32_t>(0x14020dde8));
++  request[0] = file >= 0 && file < 10000 ? file : -1;
++  request[1] = request[2] = 1;
++  request[3] = request[0] >= 0;
++}
++
++namespace {
++Sprite Shot;
++bool ShotPending = false;
++}  // namespace
++
++void RenderMain() {
++  if (!GetFlag(1206)) return;
++  SetFlag(1206, false);
++  const RectF viewport = Window->GetViewport();
++  if (Shot.Sheet.Texture == 0 || Shot.Sheet.DesignWidth != viewport.Width ||
++      Shot.Sheet.DesignHeight != viewport.Height) {
++    if (Shot.Sheet.Texture != 0) Renderer->FreeTexture(Shot.Sheet.Texture);
++    std::vector<uint8_t> black((size_t)viewport.Width * (size_t)viewport.Height * 4, 0);
++    Shot.Sheet.Texture = Renderer->SubmitTexture(TexFmt_RGBA, black.data(), (int)viewport.Width, (int)viewport.Height);
++  }
++  Renderer->CaptureScreencap(Shot);
++  ShotPending = true;
++}
++
++// The saves copy the picture from 0x140587350; it is only read back from the graphics driver when one may be made.
++void ReadThumbnail() {
++  if (!ShotPending) return;
++  ShotPending = false;
++  const std::vector<uint8_t> pixels = Renderer->GetSpriteSheetImage(Shot.Sheet);
++  const int w = (int)Shot.Sheet.DesignWidth, h = (int)Shot.Sheet.DesignHeight;
++  if (pixels.size() < (size_t)w * h * 4) return;
++  uint8_t* out = &G<uint8_t>(0x140587350);
++  for (int y = 0; y < 135; y++) {
++    const int y0 = y * h / 135, y1 = std::max(y0 + 1, (y + 1) * h / 135);
++    for (int x = 0; x < 240; x++, out += 4) {
++      const int x0 = x * w / 240, x1 = std::max(x0 + 1, (x + 1) * w / 240);
++      uint32_t sum[3] = {};
++      for (int sy = y0; sy < y1; sy++)
++        for (int sx = x0; sx < x1; sx++)
++          for (int c = 0; c < 3; c++) sum[c] += pixels[((size_t)sy * w + sx) * 4 + c];
++      const uint32_t n = (uint32_t)((y1 - y0) * (x1 - x0));
++      for (int c = 0; c < 3; c++) out[c] = (uint8_t)(sum[c] / n);
++      out[3] = 0xff;
++    }
++  }
++}
++
++void RenderLayer(int layer) {
++  Emu::Init();
++  const auto at = [&](int var) { return ScrWork[var] == layer; };
++  // on the backgrounds: text messages, chat, message board (6984), the sparks of 6993
++  for (int bg = 0; bg < 8; bg++) {
++    if (!GetFlag(2400 + bg) || GetFlag(1270 + bg)) continue;
++    if (!at(4508 + bg * 40) && !at(4518 + bg * 40)) continue;
++    if (ScrWork[6984] == 0) FUN_1400069c0(bg);
++    if (ScrWork[6984] == 1) FUN_140006fb0(bg);
++    if (ScrWork[6984] == 2) FUN_140007320(bg);
++    FUN_140007810(bg);
++  }
++  if (at(5810)) FUN_1400165a0(0);
++  if (at(5830)) FUN_1400165a0(1);
++  // documents and web pages seen at an angle
++  if (ScrWork[6944] != 0 && (at(6945) || at(6939))) FUN_140005f40();
++  // rain, snow and the like
++  constexpr struct {
++    int Var, Set, Kind;
++  } Particles[] = {{6011, 0, 1}, {6010, 0, 0}, {6031, 1, 1}, {6030, 1, 0}, {6018, 0, 1}, {6017, 0, 0}, {6038, 1, 1}, {6037, 1, 0}};
++  for (const auto& p : Particles)
++    if (at(p.Var)) FUN_14001b630(p.Kind, p.Set);
++  constexpr struct {
++    int Var, Set, Kind;
++  } Particles2[] = {{6049, 0, 1}, {6048, 0, 0}, {6069, 1, 1}, {6068, 1, 0}, {6053, 0, 1}, {6052, 0, 0}, {6073, 1, 1}, {6072, 1, 0}};
++  for (const auto& p : Particles2)
++    if (at(p.Var)) FUN_14001c4b0(p.Kind, p.Set);
++  if (at(6107) && ScrWork[6106] != 0) FUN_140019e50(0);
++  if (ScrWork[6084] != 0 && at(6086) && ScrWork[6085] != 0) FUN_14000c050(0);
++  if (ScrWork[6094] != 0 && at(6096) && ScrWork[6095] != 0) FUN_14000c050(1);
++  if (at(6114) && ScrWork[6115] != 0) FUN_14000c3f0();
++  if (at(6454) && ScrWork[6456] != 0) FUN_14000be90(ScrWork[6455], ScrWork[6456]);
++  if (at(6457) && ScrWork[6456] != 0) FUN_14000be90(ScrWork[6455], ScrWork[6456]);
++  FUN_14002c0f0(layer);
++
++  // the delusion trigger
++  if (at(6997) && GetFlag(2833)) {
++    if (ScrWork[7001] == 0) {
++      if ((uint32_t)ScrWork[7000] < 0x21) {
++        FUN_140009c80(0, 0, 0, 0, 0, 0x80, ScrWork[7000], 0x20);
++        FUN_140009c80(1, 0, 0, 0, 0, 0x80, ScrWork[7000], 0x20);
++      }
++    } else if (ScrWork[7001] == 1) {
++      FUN_140009c80(0, 0, 0, 0, 0x80, 0x80, 0, 1);
++      FUN_140009c80(1, 0, 0, 0, 0x80, 0x80, 0, 1);
++    }
++  }
++  if (at(6991)) {
++    FUN_1400093e0(0, 0);
++    FUN_14000a030(0, 0);
++    FUN_14000a9c0();
++  }
++  if (at(6992)) FUN_14000b370(0, 0, 0);
++
++  // the delusion trigger: frame, picture inside of it, the two choices, their sides of the screen as hit areas
++  if (at(6937) && G<int>(0x140531fa4) != 0) {
++    FUN_140008480();
++    G<uint32_t>(0x140586a54) = 0;
++    DrawTriggerFrame();
++    const float w = G<float>(0x1401f0004), h = G<float>(0x1401f0154), y = G<float>(0x1401f0288);
++    FUN_1400228b0(0x50, (float)(G<uint32_t>(0x1405358c8) * 0x38) + G<float>(0x1401f0480), G<float>(0x1401f0584), w, h,
++                  0.0f, y, 0xffffff, 0x100);
++    FUN_1400228b0(0x50, (float)(G<uint32_t>(0x1405358cc) * 0x38) + G<float>(0x1401f04f0), G<float>(0x1401f0584), w, h,
++                  G<float>(0x1401f06cc), y, 0xffffff, 0x100);
++    uint32_t& count = G<uint32_t>(0x141badf6c);
++    Area* areas = G<Area*>(0x141badf88);
++    for (int i = 0; i < 2 && count < G<uint32_t>(0x1417adf98); i++) {
++      Area& a = areas[count++];
++      a = Area{};
++      a.Used = 1;
++      a.Group = 0x1e;
++      a.Index = i;
++      a.P[0] = i == 0 ? 0.0f : 1882.0f;
++      a.P[1] = 431.0f;
++      a.P[2] = 40.0f;
++      a.P[3] = 218.0f;
++    }
++  }
++}
++
++bool RenderComponent(int type) {
++  Emu::Init();
++  switch (type) {
++    case 0:
++      if (!GetFlag(1244)) {
++        FUN_140046e20();
++        if (ScrWork[2108] != 0) {
++          FUN_140042a70(ScrWork[2108]);
++          FUN_14003ef60(0, 7, ScrWork[2108]);
++          FUN_14003ef60(1, 7, ScrWork[2108]);
++        }
++      }
++      if ((ScrWork[2113] & 4) == 0) {
++        if (GetFlag(1205) && !GetFlag(1244)) {
++          uint32_t& frame = G<uint32_t>(0x1407cb03c);
++          if (++frame > 0x53) frame = 0;
++          const int cell = (int)(frame >> 2);
++          FUN_1400228b0(0x50, (float)(cell % 7 * 0x2a), (float)(cell / 7 * 0x2a), 42.0f, 42.0f,
++                        G<float>(0x1401f0690), G<float>(0x1401f04c4), 0xffffff, G<int>(0x1417adc88));
++        }
++      } else {
++        G<uint32_t>(0x1407cb03c) = 0;
++      }
++      FUN_14002c2a0();
++      return true;
++    case 4:
++      if (ScrWork[2110] != 0) {
++        const int alpha = ScrWork[2110] - ((uint32_t)ScrWork[2111] >> 1);
++        FUN_140043410(0, alpha);
++        FUN_14003ef60(0, 5, alpha);
++      }
++      if (ScrWork[2111] != 0) {
++        FUN_140043410(1, ScrWork[2111]);
++        FUN_14003ef60(0, 6, ScrWork[2111]);
++      }
++      return true;
++    case 6:
++      FUN_14005e3f0();
++      return true;
++    case 10: {
++      FUN_14002e710(0, 0, 0);
++      FUN_140028eb0();
++      const int count = G<int>(0x1405afaa0);
++      const int* list = &G<int>(0x1405afa30);
++      for (int i = count - 1; i >= 0; i--)
++        if (list[i * 2] != 0xff) FUN_140028b90(list[i * 2], list[i * 2 + 1], 0, 0);
++      return true;
++    }
++    case 0xb:
++      if (ScrWork[3326] != 0) FUN_14003d480(0, ScrWork[3326]);
++      return true;
++    case 0x17:
++      if (ScrWork[3327] != 0) {
++        FUN_140022790(0, 0, 1920.0f, 1080.0f, 0, (uint32_t)(ScrWork[3327] * 3) >> 2);
++        FUN_14003d480(1, ScrWork[3327]);
++      }
++      return true;
++    default:
++      return false;
++  }
++}
++
++}  // namespace Noah
++}  // namespace Impacto
+diff --git a/src/games/noah/noah.h b/src/games/noah/noah.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..77b0e1306ad15dc0b2bad5134814d71af2704778
+--- /dev/null
++++ b/src/games/noah/noah.h
+@@ -0,0 +1,63 @@
++#pragma once
++// CHAOS;HEAD NOAH (Steam): the interface, the delusion trigger, the save data and part of the script instructions are
++// the original's own code, translated from the Ghidra decompile of Game_Steam.exe (noahcode.cpp, generated by
++// tools/impacto/noah/translate_ui.py). shim.cpp gives it surfaces, drawing, input and sound on the engine, save.cpp
++// the save file; this file is what the rest of the engine calls.
++#include <cstddef>
++#include <cstdint>
++
++#include "../../util.h"
++
++namespace Impacto {
++namespace Vm {
++struct Sc3VmThread;
++}
++
++namespace Noah {
++
++typedef void (*Handler)(int64_t thread);
++// Runs an instruction handler of the original on an engine thread: it reads its operands itself, may move the
++// instruction pointer and may block the thread.
++void RunHandler(Handler handler, Vm::Sc3VmThread* thread);
++void SyncScripts();
++// the story thread of the engine into the save code's copy and back
++void StoreStoryThread();
++void LoadStoryThread();
++void SyncInput();
++bool AreaHovered(int group, int index);
++
++// surfaces (01:02, 01:01)
++bool LoadSurface(int slot, int archive, int file);  // true once it is there
++void ReleaseSurface(int slot);
++glm::ivec2 SurfaceSize(int slot);
++void DescribeSurfaces();  // sizes for the original's code, every tick
++void CopyScreen();
++// the lengths and mouth movements of the voices, a file of the system archive (00:31)
++void LoadVoiceTable(int file);
++void ReadThumbnail();
++void DrawTriggerFrame();
++
++// visible part of the backlog and of the TIPS text (the mask pictures of the original end there), 1920x1080
++constexpr float ListTop = 69.0f, ListBottom = 969.0f;
++constexpr float TipsTextTop = 201.0f, TipsTextBottom = 984.0f;
++
++// ------------------------------------------------------------------------------------------------ engine hooks
++
++// after the input was read, before the scripts: what the pointer is over, the clicks
++void UpdateInput();
++// every logic tick before the scripts (0x14005df40): skip and auto mode, window fades, voices
++void Tick(float dt);
++// after the layers: the picture of the next save
++void RenderMain();
++// one layer of the scene (0x140011260): what the engine does not draw itself
++void RenderLayer(int layer);
++// a display thread of the original; false when the engine draws it
++bool RenderComponent(int type);
++
++void StopSoundForMovie();
++void WriteSystemData();
++void RestoreMusic();
++bool QuestionnaireOpen();
++
++}  // namespace Noah
++}  // namespace Impacto
+diff --git a/src/games/noah/patchtext.cpp b/src/games/noah/patchtext.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d1fbc11fa9d81067013587366276f42c5b92dbda
+--- /dev/null
++++ b/src/games/noah/patchtext.cpp
+@@ -0,0 +1,291 @@
++#include "patchtext.h"
++
++#include <vector>
++
++#include "noahfuncs.h"
++#include "../../mem.h"
++#include "../../profile/dialogue.h"
++#include "../../profile/game.h"
++#include "../../renderer/renderer.h"
++#include "../../text/fonts/font.h"
++#include "noah.h"
++
++namespace Impacto {
++namespace Noah {
++
++namespace {
++
++Fonts::CharsetFont* PatchFont() {
++  Fonts::Font* const font = Profile::Dialogue::DialogueFont;
++  return font && font->Type == Fonts::FontType::Charset ? static_cast<Fonts::CharsetFont*>(font) : nullptr;
++}
++
++int Advance(uint glyph, int size) { return PatchFont()->GetAdvance(glyph, size); }
++
++// semiTokeniseSc3String: words end at spaces; a word wider than a line is cut
++struct Word {
++  byte *Start, *End;  // the last byte that belongs to it
++  int Cost;
++  bool StartsWithSpace, EndsWithLinebreak;
++};
++constexpr uint FullwidthSpace = 0, HalfwidthSpace = 63;
++
++std::vector<Word> SplitWords(byte* text, int size, int lineLength) {
++  std::vector<Word> words;
++  Word word = {text, nullptr, 0, false, false};
++  while (true) {
++    const byte c = *text;
++    if (c == 0xff) {
++      word.End = text - 1;
++      words.push_back(word);
++      return words;
++    }
++    if (c == 0) {
++      word.End = text - 1;
++      word.EndsWithLinebreak = true;
++      words.push_back(word);
++      word = {++text, nullptr, 0, false, false};
++    } else if (c == 4) {
++      int value;
++      text++;
++      EvalAt(text, &value);
++    } else if (c < 0x80) {
++      text++;
++    } else {
++      const uint glyph = text[1] | (c & 0x7f) << 8;
++      const int width = Advance(glyph, size);
++      if (glyph == FullwidthSpace || glyph == HalfwidthSpace) {
++        word.End = text - 1;
++        words.push_back(word);
++        word = {text, nullptr, width, true, false};
++      } else {
++        if (word.Cost + width > lineLength) {
++          word.End = text - 1;
++          words.push_back(word);
++          word = {text, nullptr, 0, false, false};
++        }
++        word.Cost += width;
++      }
++      text += 2;
++    }
++  }
++}
++
++struct PlacedGlyph {
++  uint Glyph;
++  int X, Line;
++  uint Color;
++};
++struct Placed {
++  std::vector<PlacedGlyph> Glyphs;
++  int Lines = 0;
++};
++
++// processSc3TokenList with the TrueType font
++Placed PlaceWords(const std::vector<Word>& words, int lineLength, int lineCount, uint color, uint firstColor, int size) {
++  Placed out;
++  uint current = firstColor;
++  int length = 0;
++  const int spaceCost = Advance(FullwidthSpace, (int)(size * 1.5f));
++  const int ellipsisCost = Advance('.', (int)(size * 1.5f)) * 3 + 4;  // (the glyph number is the character code)
++  for (const Word& word : words) {
++    if (out.Lines >= lineCount) break;
++    int cost = word.Cost - (length == 0 && word.StartsWithSpace ? spaceCost : 0);
++    if (length + cost > lineLength) {
++      out.Lines++;
++      length = 0;
++    }
++    if (out.Lines >= lineCount) {
++      out.Lines--;
++      break;
++    }
++    byte* p = length == 0 && word.StartsWithSpace ? word.Start + 2 : word.Start;
++    while (p <= word.End) {
++      const byte c = *p;
++      if (c == 0xff || c == 0) break;
++      if (c == 4) {
++        int value;
++        p++;
++        EvalAt(p, &value);
++        if (value == 0xff) value = ScrWork[2166];
++        if (value == 0xfe) value = ScrWork[2167];
++        if (value == 0xfd) value = ScrWork[2168];
++        current = Emu::At<uint32_t>((color ? 0x14020db90 : 0x14020db94) + 8 * (int64_t)value);
++      } else if (c == 0x1e) {
++        p += 2;
++      } else if (c < 0x80) {
++        p++;
++      } else {
++        const uint glyph = p[1] | (c & 0x7f) << 8;
++        if (out.Lines < lineCount - 1 || (out.Lines == lineCount - 1 && length + ellipsisCost < lineLength)) {
++          out.Glyphs.push_back({glyph, length, out.Lines, current});
++          length += Advance(glyph, size);
++        }
++        p += 2;
++      }
++    }
++    if (word.EndsWithLinebreak) {
++      out.Lines++;
++      length = 0;
++    }
++  }
++  if (length == 0) out.Lines--;
++  if (out.Lines > 0) out.Lines++;
++  return out;
++}
++
++// the text of the open TIP
++byte* TipText = nullptr;
++int TipHeight = 0;
++constexpr int TipSize = 30, TipLineLength = 950, TipLeft = 540;  // tipReimplementation of patchdef.json
++constexpr int TipLineHeight = TipSize * 3 / 2;
++
++}  // namespace
++
++bool Patched() { return PatchFont() != nullptr; }
++
++uint PatchWidth(uint glyph, uint original) { return Patched() ? Advance(glyph, 32) & 0xff : original; }
++
++void PatchDrawGlyph(uint glyph, int size, float x, float baseline, uint color, int alpha) {
++  PatchFont()->DrawGlyph(glyph, size, {x, baseline}, color & 0xffffff, std::clamp(alpha / 255.0f, 0.0f, 1.0f));
++}
++
++int PatchTextWidth(byte* text, uint count, int size) {
++  const uint most = count != 0 ? count : 0xff;
++  int width = 0;
++  for (uint n = 0; *text != 0xff && n <= most;) {
++    if (*text >= 0x80) {
++      width += Advance(text[1] | (*text & 0x7f) << 8, size);
++      text += 2;
++      n++;
++    } else if (*text == 4) {
++      int value;
++      text++;
++      EvalAt(text, &value);
++    } else {
++      text++;  // (the patch would not return here)
++    }
++  }
++  return width;
++}
++
++int PatchLineCount(uint width, byte* text, uint size) {
++  const int glyphSize = (int)(size * 1.5f), line = (int)(width * 1.5f);
++  const Placed placed = PlaceWords(SplitWords(text, glyphSize, line), line, 255, 20, 0, glyphSize);
++  return placed.Lines == 0 ? 1 : placed.Lines;
++}
++
++int PatchDrawText(int x, int y, uint width, byte* text, int color, uint size, int alpha) {
++  // corrections of single places by their arguments (drawTextHook)
++  constexpr int SoundColor = 0x5c3ab4;  // the list of the sound library
++  if (size == 0x14 && color == SoundColor) {
++    if (width == 0x212) x += 26;
++    if (width == 0x10e) x -= 17;
++    if (width == 0x500) {
++      if (x == 0xc2) x += 17;
++      if (x == 0xc3) x += 17;
++      x += 8;
++    }
++  }
++  constexpr uint SaveWidth = 0x164;  // the entries of the save menu, without the shadows
++  if (width == SaveWidth && color == 0x808080) return 1;
++  byte date[21];
++  if (width == SaveWidth && (y == 0x96 || y == 0x117 || y == 0x198 || y == 0x21a)) {
++    // year/month/day as month/day/year, with zeros for leading spaces
++    int length = 0;
++    while (length < 20 && text[length] != 0xff) length++;
++    if (length == 20) {
++      byte month[4], day[4];
++      std::memcpy(month, text + 10, 4);
++      std::memcpy(day, text + 16, 4);
++      if (month[1] == 0x3f) month[1] = 1;
++      if (day[1] == 0x3f) day[1] = 1;
++      std::memcpy(date, month, 4);
++      date[4] = date[10] = 0x80;
++      date[5] = date[11] = 0x40;
++      std::memcpy(date + 6, day, 4);
++      std::memcpy(date + 12, text, 8);
++      date[20] = 0xff;
++      text = date;
++    }
++  }
++  if (width == 0x104 && size == 0x18) {
++    width = (uint)(width * 1.33);
++    size = (uint)(size * 1.33);
++  }
++  // smaller until it fits
++  while (width != 0 && size > 0 && PatchTextWidth(text, 0, (int)(size * 1.5)) > width * 1.5) size--;
++  const int glyphSize = (int)(size * 1.5);
++  const std::vector<Word> words = SplitWords(text, glyphSize, (int)(width * 1.5));
++  if (width == 0) width = 10000;
++  const float shift = -6.0f * glyphSize / 48.0f;
++  for (const PlacedGlyph& g : PlaceWords(words, (int)(width * 2.5f), 1, color, color, glyphSize).Glyphs)
++    PatchDrawGlyph(g.Glyph, glyphSize, x * 1.5f + g.X, y * 1.5f + shift + glyphSize, g.Color, alpha);
++  return 1;
++}
++
++void PatchDrawParagraph(float x, float y, float width, byte* text, uint color, float size, float line, uint alpha) {
++  if (color == 0x808080 && size == 18.0f) return;  // a shadow
++  alpha = (uint)(alpha * 1.75) / 2;
++  const float glyphSize = size * 1.5f;
++  const int lineLength = (int)(width * 1.5f), lineHeight = (int)(line * 1.25f);
++  const Placed placed =
++      PlaceWords(SplitWords(text, (int)glyphSize, lineLength), lineLength, 255, color, color, (int)glyphSize);
++  for (const PlacedGlyph& g : placed.Glyphs)
++    PatchDrawGlyph(g.Glyph, (int)glyphSize, (int)x * 1.5f + g.X, (int)y * 1.5f + g.Line * lineHeight + glyphSize, g.Color,
++                   (int)alpha);
++}
++
++void PatchDrawMessage(int font, uint page, int alpha, int x, int y) {
++  // the page as the translated code keeps it
++  const uint64_t base = page * 0x11984ull;
++  const uint count = Emu::At<uint32_t>(0x1405b10ac + base);
++  const auto word = [&](uint64_t table, uint i) { return Emu::At<uint32_t>(table + base + i * 4ull); };
++  const auto half = [&](uint64_t table, uint i) { return (int)Emu::At<int16_t>(table + base + i * 2ull); };
++  const auto cell = [&](uint64_t table, uint i) { return (int)Emu::At<uint8_t>(table + base + i); };
++  for (uint i = 0; i < count; i++) {
++    if ((int)word(0x1405b10e4, i) != font) continue;
++    const uint glyph = cell(0x1405b8164, i) + cell(0x1405b8ac4, i) * 64;
++    const int size = (int)(half(0x1405bdf24, i) * 1.5f);
++    const float px = (half(0x1405ba6e4, i) + x) * 1.5f;
++    const float baseline = (half(0x1405bb9a4, i) + y) * 1.5f - 6.0f * size / 48.0f + size;
++    const int opacity = cell(0x1405c20c4, i) * alpha >> 8;
++    if (opacity <= 0) continue;
++    const uint shadow = word(0x1405b5be4, i);
++    if (shadow != 0xffffffff) PatchDrawGlyph(glyph, size, px + 2.0f, baseline + 2.0f, shadow, opacity);
++    PatchDrawGlyph(glyph, size, px, baseline, word(0x1405b3664, i), opacity);
++  }
++}
++
++void PatchLayoutTip(byte* text) {
++  TipText = text;
++  const Placed placed = PlaceWords(SplitWords(text, TipSize, TipLineLength), TipLineLength, 255, 0, 0, TipSize);
++  TipHeight = placed.Glyphs.empty() ? 0 : placed.Glyphs.back().Line * TipLineHeight;
++}
++
++int PatchTipHeight(int original) { return Patched() ? TipHeight : original; }
++
++void PatchTitleInput() {
++  int& selected = Emu::At<int>(0x1405afa9c);
++  const int before = selected;
++  FUN_140032880();
++  if (!Patched() || !((before == 1 && selected == 4) || (before == 4 && selected == 1))) return;
++  if (GetFlag(1930) && !GetFlag(1931)) selected = 0;
++}
++
++void PatchDrawTip(int y, uint alpha) {
++  if (!TipText) return;
++  Renderer->EnableScissor();
++  Renderer->SetScissorRect(RectF(0.0f, TipsTextTop, Profile::Game::DesignWidth, TipsTextBottom - TipsTextTop));
++  const Placed placed = PlaceWords(SplitWords(TipText, TipSize, TipLineLength), TipLineLength, 255, 0, 0, TipSize);
++  for (const PlacedGlyph& g : placed.Glyphs) {
++    const float baseline = y * 1.5f + g.Line * TipLineHeight + TipSize;
++    if (baseline < TipsTextTop || baseline - TipSize > TipsTextBottom) continue;
++    PatchDrawGlyph(g.Glyph, TipSize, TipLeft * 1.5f + g.X, baseline, 0, (int)alpha);
++    PatchDrawGlyph(g.Glyph, TipSize, TipLeft * 1.5f + g.X, baseline, 0xffffff, (int)alpha);
++  }
++  Renderer->DisableScissor();
++}
++
++}  // namespace Noah
++}  // namespace Impacto
+diff --git a/src/games/noah/patchtext.h b/src/games/noah/patchtext.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..00418c052e7660d054fb8688076e28ca1c291b93
+--- /dev/null
++++ b/src/games/noah/patchtext.h
+@@ -0,0 +1,30 @@
++#pragma once
++// What the LanguageBarrier patch changes in the running Game_Steam.exe, for the translated code: its text drawing with
++// a TrueType font and small corrections of the original. Follows the public source of the version the Chinese patch
++// 1.0.2 was made with: https://github.com/CommitteeOfZero/LanguageBarrier64 (5988538), with the hooks that
++// languagebarrier/log.txt and gamedef.json of the patch show as active. Without the patch nothing here is used.
++#include "emu.h"
++
++namespace Impacto {
++namespace Noah {
++
++bool Patched();
++
++// dialogueLayoutWidthLookup1..3: the width of a glyph in a message, 1/32 of its size; the original's for the unpatched
++uint PatchWidth(uint glyph, uint original);
++
++int PatchDrawText(int x, int y, uint width, byte* text, int color, uint size, int alpha);              // 0x140045830
++void PatchDrawParagraph(float x, float y, float width, byte* text, uint color, float size, float line,  // 0x140045c30
++                        uint alpha);
++int PatchLineCount(uint width, byte* text, uint size);  // 0x1400460d0
++int PatchTextWidth(byte* text, uint count, int size);   // 0x140046320
++void PatchDrawMessage(int font, uint page, int alpha, int x, int y);  // 0x14003f2a0, 0x14003ef60
++void PatchLayoutTip(byte* text);                                      // 0x140040f70 for the text of a TIP
++int PatchTipHeight(int original);
++void PatchTitleInput();  // around 0x140032880: "blue sky" by key
++void PatchDrawTip(int y, uint alpha);  // 0x140046ad0
++// a cell of the font pictures: the glyph with its left end at x and the top of its line at y
++void PatchDrawGlyph(uint glyph, int size, float x, float baseline, uint color, int alpha);
++
++}  // namespace Noah
++}  // namespace Impacto
+diff --git a/src/games/noah/shim.cpp b/src/games/noah/shim.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..d10aa7f4f17f3a2fc9ce311812da227731456421
+--- /dev/null
++++ b/src/games/noah/shim.cpp
+@@ -0,0 +1,728 @@
++// The functions of Game_Steam.exe the translated interface code (noahcode.cpp) calls, on the engine: surfaces and
++// sprites, glyphs of the font surfaces, render targets, the hit areas, sounds, script expressions.
++#include "noah.h"
++
++#include <array>
++#include <memory>
++#include <vector>
++
++#include "emu.h"
++#include "noahfuncs.h"
++#include "patchtext.h"
++#include "noahglobals.h"
++#include "save.h"
++#include "../../audio/audiosystem.h"
++#include "../../background2d.h"
++#include "../../io/vfs.h"
++#include "../../loadable.h"
++#include "../../log.h"
++#include "../../profile/dialogue.h"
++#include "../../profile/game.h"
++#include "../../renderer/renderer.h"
++#include "../../text/text.h"
++#include "../../video/videosystem.h"
++#include "../../vm/expression.h"
++#include "../../vm/interface/input.h"
++#include "../../vm/vm.h"
++
++namespace Impacto {
++namespace Noah {
++
++using namespace Impacto::Vm;
++
++namespace {
++
++// ------------------------------------------------------------------------------------------------ surfaces
++
++// The archives by the number the original gives them (01:02 LoadPic); the interface only uses these.
++const char* ArchiveName(int archive) {
++  switch (archive) {
++    case 0:
++      return "bg";
++    case 1:
++      return "chara";
++    case 2:
++      return "system";
++    case 5:
++      return "mask";
++    case 13:
++      return "manual";
++    default:
++      return nullptr;
++  }
++}
++
++struct Surface : Loadable<Surface, bool, int, int> {
++  Texture Pending{};
++  SpriteSheet Sheet;
++  int Archive = -1, File = -1;
++
++  bool LoadSync(int archive, int file) {
++    const char* mount = ArchiveName(archive);
++    Io::Stream* stream = nullptr;
++    if (!mount || Io::VfsOpen(mount, file, &stream) != IoError_OK) {
++      ImpLog(LogLevel::Error, LogChannel::IO, "NOAH: cannot load picture {:d}/{:d}\n", archive, file);
++      return false;
++    }
++    const bool ok = Pending.Load(stream);
++    delete stream;
++    return ok;
++  }
++  void UnloadSync() {
++    if (Sheet.Texture != 0) Renderer->FreeTexture(Sheet.Texture);
++    Sheet = SpriteSheet();
++  }
++  void MainThreadOnLoad(bool ok) {
++    if (!ok) return;
++    // the size before the texture was scaled to the limits of the graphics driver
++    Sheet = SpriteSheet((float)Pending.Width, (float)Pending.Height);
++    Sheet.Texture = Pending.Submit();
++    Pending = Texture{};
++  }
++};
++std::array<std::unique_ptr<Surface>, 512> Surfaces;
++
++constexpr int FontSurface = 0x5b;  // 91, 92: the script's font pictures; 93, 94 the western font
++constexpr float GlyphCell = 48.0f;
++
++// The render targets of the original as surfaces (0x140021cb0) and the engine's framebuffer for each
++int TargetOfSurface(int slot) {
++  switch (slot) {
++    case 0xcb:
++      return 0;
++    case 0xcc:
++      return 1;
++    case 200:
++      return 2;
++    case 0xc9:
++      return 3;
++    case 0xca:
++      return 4;
++    case 0xcf:
++      return 5;
++    case 0xcd:
++      return 6;
++    case 0xce:
++      return 7;
++    default:
++      return -1;
++  }
++}
++int CurrentTarget = 0;
++
++Sprite ScreenCopy;  // the screen as drawn so far, for draws that read target 0
++
++bool SurfaceSprite(int slot, float sx, float sy, float w, float h, Sprite& out) {
++  const int target = TargetOfSurface(slot);
++  if (target >= 0) {
++    const RectF viewport = Window->GetViewport();
++    const glm::vec2 k = viewport.GetSize() / glm::vec2(Profile::Game::DesignWidth, Profile::Game::DesignHeight);
++    if (target == 0) {
++      if (ScreenCopy.Sheet.Texture == 0) return false;
++      out = ScreenCopy;
++      const glm::vec2 c = glm::vec2(ScreenCopy.Sheet.DesignWidth, ScreenCopy.Sheet.DesignHeight) /
++                          glm::vec2(Profile::Game::DesignWidth, Profile::Game::DesignHeight);
++      out.Bounds = RectF(sx * c.x, sy * c.y, w * c.x, h * c.y);
++      out.BaseScale = 1.0f / c;
++      return true;
++    }
++    SpriteSheet sheet(viewport.Width, viewport.Height);
++    sheet.IsScreenCap = true;
++    sheet.Texture = Renderer->GetFramebufferTexture(target);
++    out = Sprite(sheet, sx * k.x, sy * k.y, w * k.x, h * k.y, 1.0f / k);
++    return true;
++  }
++  if (slot < 0 || slot >= (int)Surfaces.size()) return false;
++  if (slot >= 0xd1 && slot < 0xd1 + 2 * 48) {  // the thumbnails: full saves, quick saves
++    const int i = slot - 0xd1;
++    SpriteSheet sheet(240.0f, 135.0f);
++    sheet.Texture = ThumbnailTexture[i];
++    out = Sprite(sheet, sx, sy, w, h);
++    return sheet.Texture != 0;
++  }
++  const std::unique_ptr<Surface>& s = Surfaces[slot];
++  if (s && s->Status == LoadStatus::Loaded && s->Sheet.Texture != 0) {
++    out = Sprite(s->Sheet, sx, sy, w, h);
++    return true;
++  }
++  if (slot < 100) {  // the scene's own surfaces (backgrounds 0..7 are swapped through ScrWork)
++    auto bgIt = Backgrounds2D.find(slot);
++    if (bgIt != Backgrounds2D.end() && bgIt->second && bgIt->second->Status == LoadStatus::Loaded) {
++      out = Sprite(bgIt->second->BgSprite.Sheet, sx, sy, w, h);
++      return true;
++    }
++  }
++  static std::array<bool, 512> logged{};
++  if (!logged[slot]) {
++    logged[slot] = true;
++    ImpLog(LogLevel::Warning, LogChannel::General, "NOAH: surface {:d} is drawn but has nothing loaded\n", slot);
++  }
++  return false;
++}
++
++glm::vec4 Tint(uint32_t rgb, int alpha) {
++  return glm::vec4(((rgb >> 16) & 0xff) / 255.0f, ((rgb >> 8) & 0xff) / 255.0f, (rgb & 0xff) / 255.0f,
++                   std::clamp(alpha / 255.0f, 0.0f, 1.0f));
++}
++std::array<glm::vec4, 4> Tints(uint32_t rgb, int alpha) {
++  const glm::vec4 t = Tint(rgb, alpha);
++  return {t, t, t, t};
++}
++
++// DAT_140587344: 0 normal, 2 additive
++struct BlendScope {
++  bool Additive;
++  BlendScope() : Additive(_DAT_140587344 == 2) {
++    if (Additive) Renderer->SetBlendMode(RendererBlendMode::Additive);
++  }
++  ~BlendScope() {
++    if (Additive) Renderer->SetBlendMode(RendererBlendMode::Normal);
++  }
++};
++
++// The font pictures have 64 cells of 48x48 in a row. The translated layout code draws them cell by cell; with a
++// font made from a TrueType file (the Chinese patch) the glyph of the cell is drawn instead.
++bool DrawGlyphCell(int slot, float sx, float sy, float w, float h, const RectF& dest, uint32_t color, int alpha) {
++  if (slot < FontSurface || slot >= FontSurface + 4) return false;
++  Fonts::Font* font = Profile::Dialogue::DialogueFont;
++  if (!font || font->Type != Fonts::FontType::Charset) return false;
++  if (alpha <= 0 || w <= 0 || h <= 0) return true;
++  const int col = (int)(sx / GlyphCell), row = (int)(sy / GlyphCell);
++  const float kx = dest.Width / w, ky = dest.Height / h;
++  // the cell's origin, not the part of it that is drawn
++  const int size = (int)std::lround(GlyphCell * ky);
++  PatchDrawGlyph((uint)(row * 64 + col), size, dest.X - (sx - col * GlyphCell) * kx,
++                 dest.Y - (sy - row * GlyphCell) * ky + size * 0.875f, color, alpha);
++  return true;
++}
++
++void DrawPart(int slot, float sx, float sy, float w, float h, const RectF& dest, uint32_t color, int alpha) {
++  if (alpha <= 0 || w == 0.0f || h == 0.0f) return;
++  if (DrawGlyphCell(slot, sx, sy, w, h, dest, color, alpha)) return;
++  Sprite sprite;
++  if (!SurfaceSprite(slot, sx, sy, w, h, sprite)) return;
++  BlendScope blend;
++  Renderer->DrawSprite(sprite, dest, Tint(color, alpha));
++}
++
++void DrawTurned(int slot, float sx, float sy, float w, float h, float dx, float dy, uint32_t color, int alpha,
++                float angle, float scaleX, float scaleY) {
++  Sprite sprite;
++  if (alpha <= 0 || !SurfaceSprite(slot, sx, sy, w, h, sprite)) return;
++  glm::mat4 m = glm::translate(glm::mat4(1.0f), glm::vec3(w * 0.5f + dx, h * 0.5f + dy, 0.0f));
++  m = glm::rotate(m, angle * 6.2831855f / 65536.0f, glm::vec3(0.0f, 0.0f, 1.0f));
++  BlendScope blend;
++  Renderer->DrawSprite(sprite, RectF(-w * scaleX * 0.5f, -h * scaleY * 0.5f, w * scaleX, h * scaleY), m,
++                       Tint(color, alpha));
++}
++
++const Sc3VmThread* CurrentThread = nullptr;
++
++}  // namespace
++
++// ------------------------------------------------------------------------------------------------ memory
++
++void Emu::Init() {
++  if (Mem) return;
++  Mem = static_cast<uint8_t*>(std::calloc(End - Base, 1));
++  for (int i = 0; i < InitialDataCount; i++) std::memcpy(Mem + InitialData[i].Offset, InitialData[i].Bytes, 16);
++  for (int i = 0; i < InitialPointerCount; i++)
++    *reinterpret_cast<uint8_t**>(Mem + InitialPointers[i].Offset) = Mem + InitialPointers[i].Target;
++  // the vertex arena of 0x140023bb0 (0x140021cb0 allocates it)
++  static std::vector<uint8_t> arena(4 << 20);
++  DAT_140231c40 = 8;
++  DAT_140231c44 = 8;
++  DAT_140231c68 = (uint32_t)arena.size();
++  *reinterpret_cast<void**>(&DAT_140231c48) = arena.data();
++  static std::vector<uint8_t> particles(0x360000);
++  *reinterpret_cast<void**>(&DAT_14056cdb0) = particles.data();
++  // character widths in 1/32 (messages, everything else): with a font made from a TrueType file they are the font's own
++  if (Fonts::Font* font = Profile::Dialogue::DialogueFont; font && font->Type == Fonts::FontType::Charset)
++    for (int i = 0; i < 400; i++)
++      At<uint8_t>(0x1401da120 + i) = At<uint8_t>(0x1401da350 + i) = (uint8_t)(i == 0 ? 13 : PatchWidth(i, 32));
++  // the play modes of the sound library, a vector (0x140001320): once, one again, all again, random
++  static uint32_t modes[4] = {At<uint32_t>(0x1401f08b0), At<uint32_t>(0x1401f08b4), At<uint32_t>(0x1401f08b8),
++                              At<uint32_t>(0x1401f08bc)};
++  At<uint32_t*>(0x141bb0548) = modes;
++  At<uint32_t*>(0x141bb0550) = modes + 4;
++  // allocated at the start: lines read, pictures seen, TIPS flags
++  At<uint8_t*>(0x1417acb80) = static_cast<uint8_t*>(std::calloc(0xb400, 1));
++  At<uint8_t*>(0x1417acb70) = static_cast<uint8_t*>(std::calloc(0x4b0, 1));
++  At<uint8_t*>(0x1417ac2e0) = static_cast<uint8_t*>(std::calloc(0x400, 1));
++  // the window object: only its settings bytes are read
++  // the pad: only its default bindings are used, for the icons of the config page (0x14005a050, "restore defaults")
++  uint8_t* pad = static_cast<uint8_t*>(std::calloc(0x400, 1));
++  At<uint8_t*>(0x1417add58) = pad;
++  static const uint8_t bindings[11] = {0, 1, 2, 3, 7, 6, 4, 5, 9, 10, 11};  // +0x184..0x18e
++  static const uint8_t places[11] = {0xac, 0xae, 0xb0, 0xb2, 0xba, 0xb8, 0xb4, 0xb6, 0xbe, 0xc0, 0xc2};
++  for (int i = 0; i < 11; i++) {
++    pad[0x184 + i] = bindings[i];
++    At<int16_t>(0x141dd9f00 + places[i]) = bindings[i];
++  }
++  // the list of hit areas (0x48 bytes each)
++  static std::vector<uint8_t> areas(0x48 * 1024);
++  DAT_1417adf98 = 1024;
++  DAT_141badf88 = reinterpret_cast<uint64_t>(areas.data());
++  // what the start of the program does (0x14001d560): button masks, default settings
++  FUN_140047490();
++  FUN_14005fe10();
++  if (Patched()) {  // the operation guide of the title (SaveMenuGuideButton)
++    constexpr uint32_t Guide[] = {107, 10010, 109, 10020, 71, 59, 10100, 105, 10000, 255};
++    std::memcpy(&At<uint32_t>(0x1401d82a0 + 19 * 20 * 4), Guide, sizeof(Guide));
++  }
++  At<int>(0x1417abc0c) = 1;
++  At<int>(0x140587348) = 0xff;
++  for (int page = 0; page < 3; page++) At<uint8_t>(0x1405b10b5 + page * 0x11984) = (uint8_t)(3 + page);  // voices
++  for (int page = 0; page < 10; page++) FUN_14003ea10(page);
++  int lines = 0;
++  for (int i = 0; At<uint32_t>(0x14020d5a0 + 4 * i) != 0xffff; i++)
++    lines += At<int>(0x1401d8c40 + 8 * At<uint32_t>(0x14020d5a0 + 4 * i));
++  At<int>(0x1417add48) = lines;
++}
++
++void ReleaseSurface(int slot) {
++  if (slot >= 0 && slot < (int)Surfaces.size() && Surfaces[slot] && Surfaces[slot]->Status == LoadStatus::Loaded)
++    Surfaces[slot]->Unload();
++}
++
++bool LoadSurface(int slot, int archive, int file) {
++  if (slot < 0 || slot >= (int)Surfaces.size()) return true;
++  if (!Surfaces[slot]) Surfaces[slot] = std::make_unique<Surface>();
++  Surface& s = *Surfaces[slot];
++  if (s.Status == LoadStatus::Loading) return false;
++  if (s.Status == LoadStatus::Loaded && s.Archive == archive && s.File == file) return true;
++  s.Archive = archive;
++  s.File = file;
++  s.LoadAsync(archive, file);
++  return false;
++}
++
++glm::ivec2 SurfaceSize(int slot) {
++  if (slot < 0 || slot >= (int)Surfaces.size() || !Surfaces[slot]) return {0, 0};
++  return {(int)Surfaces[slot]->Sheet.DesignWidth, (int)Surfaces[slot]->Sheet.DesignHeight};
++}
++
++// The original's description of a picture (0x141d1b200, 0x1b0 bytes per surface), of which its code reads the size as
++// (+72 * +76) / +68 and (+74 * +78) / +6a: size in file, texture and scale.
++void DescribeSurface(int slot, const SpriteSheet* sheet) {
++  uint8_t* const info = &Emu::At<uint8_t>(0x141d1b200 + (uint64_t)slot * 0x1b0);
++  info[0x30] = sheet != nullptr;
++  if (!sheet) return;
++  const uint16_t w = (uint16_t)sheet->DesignWidth, h = (uint16_t)sheet->DesignHeight;
++  for (const int at : {0x68, 0x6c, 0x72, 0x76}) std::memcpy(info + at, &w, 2);
++  for (const int at : {0x6a, 0x6e, 0x74, 0x78}) std::memcpy(info + at, &h, 2);
++}
++
++void DescribeSurfaces() {
++  for (int slot = 0; slot < 0xc8; slot++) {
++    const std::unique_ptr<Surface>& s = Surfaces[slot];
++    if (s && s->Status == LoadStatus::Loaded) {
++      DescribeSurface(slot, &s->Sheet);
++      continue;
++    }
++    const auto bg = slot < 100 ? Backgrounds2D.find(slot) : Backgrounds2D.end();
++    const bool loaded = bg != Backgrounds2D.end() && bg->second && bg->second->Status == LoadStatus::Loaded;
++    DescribeSurface(slot, loaded ? &bg->second->BgSprite.Sheet : nullptr);
++  }
++}
++
++void CopyScreen() {
++  const RectF viewport = Window->GetViewport();
++  if (ScreenCopy.Sheet.Texture == 0 || ScreenCopy.Sheet.DesignWidth != viewport.Width ||
++      ScreenCopy.Sheet.DesignHeight != viewport.Height) {
++    if (ScreenCopy.Sheet.Texture != 0) Renderer->FreeTexture(ScreenCopy.Sheet.Texture);
++    std::vector<uint8_t> black((size_t)viewport.Width * (size_t)viewport.Height * 4, 0);
++    ScreenCopy.Sheet.Texture =
++        Renderer->SubmitTexture(TexFmt_RGBA, black.data(), (int)viewport.Width, (int)viewport.Height);
++  }
++  Renderer->CaptureScreencap(ScreenCopy);
++}
++
++// ------------------------------------------------------------------------------------------------ drawing
++
++// filled rectangle
++void FUN_140022790(float x, float y, float w, float h, uint color, int alpha) {
++  if (alpha <= 0 || w == 0.0f || h == 0.0f) return;
++  BlendScope blend;
++  Renderer->DrawQuad(RectF(x, y, w, h), Tint(color, alpha));
++}
++
++// part of a surface in its own size
++void FUN_1400228b0(int slot, float sx, float sy, float w, float h, float dx, float dy, uint color, int alpha) {
++  if (Patched()) {  // single places the patch corrects (drawSpriteCHNHook)
++    if (slot == 157 && sx == 442.0f && sy == 1272.0f) dx += 36.0f;
++    if (slot == 80) {
++      if (w == 42.0f && h == 42.0f && dy == 988.0f && (dx == 1651.0f || dx == 1703.0f || dx == 1755.0f)) dx += 100.0f;
++      if (sy == 1640.0f || sy == 1936.0f) {
++        sy += 4.0f;
++        h -= 9.0f;
++        dy += 9.0f;
++      }
++    }
++  }
++  DrawPart(slot, sx, sy, w, h, RectF(dx, dy, w, h), color, alpha);
++}
++
++// part of a surface stretched over (x0, y0)..(x1, y1)
++void FUN_140022b00(int slot, float sx, float sy, float w, float h, float x0, float y0, float x1, float y1, uint color,
++                   int alpha, int) {
++  DrawPart(slot, sx, sy, w, h, RectF(x0, y0, x1 - x0, y1 - y0), color, alpha);
++}
++
++// around its centre in twice the size, surface 0x63 (0x141d25910)
++void FUN_140022d00(undefined8, float sx, float sy, float w, float h, float dx, float dy, undefined8, int alpha) {
++  DrawTurned(0x63, sx, sy, w, h, dx, dy, 0xffffff, alpha, 0.0f, 2.0f, 2.0f);
++}
++
++// part of a surface over (x0, y0)..(x1, y1), where the mask surface has passed the fade position
++void FUN_140023260(int slot, int maskSlot, float sx, float sy, float w, float h, float x0, float y0, float x1, float y1,
++                   float mx, float my, float mw, float mh, uint color, int alpha, int, int progress) {
++  Sprite sprite, mask;
++  if (alpha <= 0 || w == 0.0f || h == 0.0f) return;
++  if (!SurfaceSprite(slot, sx, sy, w, h, sprite) || !SurfaceSprite(maskSlot, 0, 0, 0, 0, mask)) return;
++  const RectF dest(x0, y0, x1 - x0, y1 - y0);
++  BlendScope blend;
++  // unlike DrawMaskedSprite this takes the part of the mask picture that is used
++  Renderer->DrawMaskedSpriteOverlay(sprite, mask, dest, RectF(mx, my, mw, mh), std::clamp(progress, 0, 0x110), 0x10,
++                                    glm::mat4(1.0f), glm::mat4(1.0f), Tints(color, alpha), false, true);
++}
++
++// a glyph stretched over a rectangle; `inset` leaves out the border of the cell
++void FUN_140024110(int slot, float sx, float sy, float w, float h, float x0, float y0, float x1, float y1, uint color,
++                   int alpha, schar inset) {
++  if (inset != 0) {
++    w -= 2.0f;
++    h -= 2.0f;
++    sx += 1.0f;
++    sy += 1.0f;
++  }
++  DrawPart(slot, sx, sy, w, h, RectF(x0, y0, x1 - x0, y1 - y0), color, alpha);
++}
++
++// backlog glyph: cut off above and below the list (the mask picture 0x9a of the original)
++void FUN_140024270(undefined8 field, undefined8, float sx, float sy, float w, float h, float x0, float y0, float x1,
++                   float y1, float, float, float, undefined8, uint color, int alpha) {
++  if (y1 <= ListTop || y0 >= ListBottom) return;
++  Renderer->EnableScissor();
++  Renderer->SetScissorRect(RectF(0.0f, ListTop, Profile::Game::DesignWidth, ListBottom - ListTop));
++  if (Patched()) {  // the first pass (its first argument is the fourth byte of an entry) draws the shadow
++    const float size = (y1 - y0) * 0.95f, shadow = (uint)field % 4 == 3 ? 2.0f : 0.0f;
++    PatchDrawGlyph((uint)(sy / GlyphCell) * 64 + (uint)(sx / GlyphCell), (int)size, x0 + shadow,
++                   y0 - 6.0f + size + shadow, color, alpha);
++  } else {
++    DrawPart(FontSurface, sx, sy, w, h, RectF(x0, y0, x1 - x0, y1 - y0), color, alpha);
++  }
++  Renderer->DisableScissor();
++}
++
++// TIPS glyph: the same with the mask picture 0x9c
++void FUN_140024440(undefined8, undefined8, float sx, float sy, float w, float h, float, float, float x0, float y0,
++                   float x1, float y1, uint color, int alpha) {
++  if (y1 <= TipsTextTop || y0 >= TipsTextBottom) return;
++  Renderer->EnableScissor();
++  Renderer->SetScissorRect(RectF(0.0f, TipsTextTop, Profile::Game::DesignWidth, TipsTextBottom - TipsTextTop));
++  DrawPart(FontSurface, sx, sy, w, h, RectF(x0, y0, x1 - x0, y1 - y0), color, alpha);
++  Renderer->DisableScissor();
++}
++
++// the running movie over the screen
++void FUN_140024b60(int, undefined8, int alpha) {
++  if (alpha > 0) Video::VideoRender(std::min(alpha / 255.0f, 1.0f));
++}
++void FUN_140024c20(int channel, undefined8, int alpha) { FUN_140024b60(channel, 0, alpha); }
++
++// turned (0x10000 = a full turn) and scaled (0x100 = 1) around its centre
++void FUN_140025450(int slot, float sx, float sy, float w, float h, float dx, float dy, uint color, int alpha,
++                   undefined8, undefined8 angle, int scaleX, int scaleY) {
++  DrawTurned(slot, sx, sy, w, h, dx, dy, color, alpha, (float)(int)angle, scaleX / 256.0f, scaleY / 256.0f);
++}
++
++// triangles: vertices of 5 floats (x, y, z, u, v), 16 bit indices
++void FUN_140023950(undefined8, int slot, undefined8 vertices, undefined4 vertexCount, longlong indices,
++                   undefined4 indexCount, undefined8*, uint color, uint alpha) {
++  Sprite sprite;
++  if (!SurfaceSprite(slot, 0, 0, 0, 0, sprite)) return;
++  const float* v = reinterpret_cast<const float*>(vertices);
++  std::vector<VertexBufferSprites> verts(vertexCount);
++  const glm::vec4 tint = Tint(color, (int)alpha);
++  for (VertexBufferSprites& o : verts) {
++    o.Position = {v[0], v[1]};
++    o.UV = {v[3], v[4]};
++    o.Tint = tint;
++    v += 5;
++  }
++  BlendScope blend;
++  Renderer->DrawPrimitives(sprite.Sheet, ShaderProgramType::Sprite, verts,
++                           std::span<const uint16_t>(reinterpret_cast<const uint16_t*>(indices), indexCount));
++}
++
++// rain, snow and leaves: triangles in the arena 0x14056cdb0, 9 floats per vertex: x, y, z, r, g, b, a and the place
++// in the picture in pixels
++void FUN_140023e50(int slot, undefined8, int triangles, int) {
++  Sprite sprite;
++  if (triangles <= 0 || !SurfaceSprite(slot, 0, 0, 0, 0, sprite)) return;
++  const float* v = *reinterpret_cast<const float**>(&DAT_14056cdb0);
++  static std::vector<VertexBufferSprites> verts;
++  static std::vector<uint16_t> indices;
++  BlendScope blend;
++  while (triangles > 0) {
++    const int count = std::min(triangles, 20000) * 3;
++    verts.resize(count);
++    indices.resize(count);
++    for (int i = 0; i < count; i++, v += 9) {
++      verts[i].Position = {v[0], v[1]};
++      verts[i].Tint = {v[3], v[4], v[5], v[6]};
++      verts[i].UV = {v[7] / sprite.Sheet.DesignWidth, v[8] / sprite.Sheet.DesignHeight};
++      indices[i] = (uint16_t)i;
++    }
++    Renderer->DrawPrimitives(sprite.Sheet, ShaderProgramType::Sprite, verts, indices);
++    triangles -= count / 3;
++  }
++}
++
++// the turning frame of the delusion trigger (surface 0xaf)
++void DrawTriggerFrame() {
++  Sprite sprite;
++  if (!SurfaceSprite(0xaf, -4000.0f, -4000.0f, 9024.0f, 9024.0f, sprite)) return;
++  glm::mat4 m = glm::translate(
++      glm::mat4(1.0f), glm::vec3((float)(DAT_14053587c + 0x3c0), 540.0f, 0.0f));
++  m = glm::rotate(m, (float)Emu::At<uint32_t>(0x14053589c) * 6.2831855f / 65536.0f, glm::vec3(0.0f, 0.0f, 1.0f));
++  BlendScope blend;
++  Renderer->DrawSprite(sprite, RectF(-6000.0f, -6000.0f, 12000.0f, 12000.0f), m, glm::vec4(1.0f));
++}
++
++void FUN_140016d80(int bg, uint sx, uint sy, uint w, uint h, int dx, int dy, uint dw, uint dh, int alpha) {
++  DrawPart(ScrWork[bg + 0xd48], (float)sx, (float)sy, (float)w, (float)h,
++           RectF((float)dx, (float)dy, (float)dw, (float)dh), 0xffffff, alpha);
++}
++
++// title: a light runs over the logo every ten seconds, 32 pictures of 320x180 in the title sheet (surface 3) times
++// the logo in white below it
++void FUN_14002f240() {
++  uint32_t& frame = Emu::At<uint32_t>(0x1405b0994);
++  if (++frame > 600) {
++    frame = 0;
++    return;
++  }
++  if (frame <= 0x239) return;
++  const float step = (float)(frame - 1 - 0x239);
++  Sprite logo, light;
++  if (!SurfaceSprite(3, 0.0f, Emu::At<float>(0x1401f0504), 1920.0f, 1080.0f, logo) ||
++      !SurfaceSprite(3, step * Emu::At<float>(0x1401f01fc) / Emu::At<float>(0x1401effdc),
++                     step * Emu::At<float>(0x1401f0110) / Emu::At<float>(0x1401effdc) + Emu::At<float>(0x1401f0718),
++                     320.0f, 180.0f, light))
++    return;
++  const RectF screen(0.0f, 0.0f, 1920.0f, 1080.0f);
++  Renderer->SetBlendMode(RendererBlendMode::Additive);
++  Renderer->DrawMaskedSpriteOverlay(logo, light, screen, screen, 256, 256, glm::mat4(1.0f), glm::mat4(1.0f),
++                                    glm::vec4(1.0f), false, false);
++  Renderer->SetBlendMode(RendererBlendMode::Normal);
++}
++
++void FUN_1400252f0(float* out, uint color, int alpha) {
++  const glm::vec4 t = Tint(color, alpha);
++  std::memcpy(out, &t, 16);
++}
++
++// render target by the address of its object (0x141d7d290 + n * 0xeb0)
++void FUN_140071a90(longlong*, longlong target, schar) {
++  const int index = (int)((target - (longlong)(Emu::Mem + (0x141d7d290 - Emu::Base))) / 0xeb0);
++  if (CurrentTarget == 0 && index == 7) CopyScreen();  // the drawings there start with a copy of the screen
++  CurrentTarget = index;
++  Renderer->SetFramebuffer(index);
++  if (index != 0) Renderer->ClearFramebuffer(index, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
++}
++
++// ------------------------------------------------------------------------------------------------ script
++
++// 0x14001ea10: the expression at the instruction pointer of a thread (+0x158), which it moves
++void FUN_14001ea10(longlong thread, undefined4* out) {
++  uint8_t*& ip = *reinterpret_cast<uint8_t**>(thread + 0x158);
++  Sc3VmThread t = CurrentThread ? *CurrentThread : Sc3VmThread{};
++  for (const bool msb : {false, true}) {
++    for (uint32_t b = 0; b < MaxLoadedScripts; b++) {
++      const std::span<uint8_t> buf = msb ? MsbBuffers[b] : ScriptBuffers[b];
++      if (buf.empty() || ip < buf.data() || ip >= buf.data() + buf.size()) continue;
++      t.ScriptBufferId = b;
++      t.UseMSBBuffers = msb;
++      t.IpOffset = (uint32_t)(ip - buf.data());
++      const int v = ExpressionEval(&t, msb);
++      ip = buf.data() + t.IpOffset;
++      if (out) *out = (undefined4)v;
++      return;
++    }
++  }
++  ImpLog(LogLevel::Error, LogChannel::VM, "NOAH: expression outside the scripts\n");
++  ip += ExpressionSkip(ip);
++  if (out) *out = 0;
++}
++
++void EvalAt(uint8_t*& p, void* out) {
++  uint8_t view[0x160];
++  *reinterpret_cast<uint8_t**>(view + 0x158) = p;
++  undefined4 value = 0;
++  FUN_14001ea10(reinterpret_cast<longlong>(view), &value);
++  std::memcpy(out, &value, 4);
++  p = *reinterpret_cast<uint8_t**>(view + 0x158);
++}
++
++void SyncScripts() {
++  for (uint32_t b = 0; b < 16; b++) {
++    reinterpret_cast<uint8_t**>(&DAT_1417adcb0)[b] = ScriptBuffers[b].data();
++    reinterpret_cast<uint8_t**>(&DAT_1417abc10)[b] = MsbBuffers[b].data();
++    reinterpret_cast<int32_t*>(&DAT_14020ddf0)[b] = (int32_t)LoadedScriptMetas[b].Id;
++  }
++}
++
++void LoadVoiceTable(int file) {
++  static void* table = nullptr;
++  void* data;
++  int64_t size;
++  if (Io::VfsSlurp("system", file, data, size) != IoError_OK) return;
++  std::free(table);
++  table = data;
++  *reinterpret_cast<void**>(&DAT_1417ac1b0) = table;
++}
++
++uint32_t MesIndex(uint32_t buffer, uint32_t id) {
++  const std::span<uint8_t> msb = MsbBuffers[buffer];
++  if (msb.size() < 16) return 0;
++  uint32_t count;
++  std::memcpy(&count, msb.data() + 8, 4);
++  for (uint32_t i = 0; i < count && 24 + i * 8 <= msb.size(); i++) {
++    uint32_t entry;
++    std::memcpy(&entry, msb.data() + 16 + i * 8, 4);
++    if (entry == id) return i;
++  }
++  ImpLog(LogLevel::Error, LogChannel::VM, "NOAH: message {:d} is not in the text of buffer {:d}\n", id, buffer);
++  return 0;
++}
++
++namespace {
++// The save code reads and writes the main story thread (ScrWork 3304) in the original's thread pool (0x1417a2f00).
++struct ThreadField {
++  uint16_t Offset;
++  uint32_t Sc3VmThread::* Field;
++};
++constexpr ThreadField ThreadFields[] = {
++    {0x10, &Sc3VmThread::ExecPriority}, {0x14, &Sc3VmThread::GroupId},        {0x18, &Sc3VmThread::WaitCounter},
++    {0x1c, &Sc3VmThread::ScriptParam},  {0x24, &Sc3VmThread::LoopCounter},    {0x2c, &Sc3VmThread::CallStackDepth},
++    {0x74, &Sc3VmThread::ScriptBufferId}, {0x13c, &Sc3VmThread::DialoguePageId}};
++
++Sc3VmThread* StoryThread(uint8_t*& mirror) {
++  const uint32_t id = (uint32_t)ScrWork[3304] & 0x7fffffff;
++  if (ScrWork[3304] == 0 || id >= MaxThreads) return nullptr;
++  mirror = &Emu::At<uint8_t>(0x1417a2f00 + id * 0x160);
++  return &ThreadPool[id];
++}
++}  // namespace
++
++void StoreStoryThread() {
++  uint8_t* m;
++  const Sc3VmThread* t = StoryThread(m);
++  if (!t) return;
++  const auto put = [&](int offset, uint32_t v) { std::memcpy(m + offset, &v, 4); };
++  for (const ThreadField& f : ThreadFields) put(f.Offset, t->*f.Field);
++  put(0x28, t->LoopLabelNum);
++  for (int i = 0; i < MaxCallStackDepth; i++) {
++    put(0x30 + 4 * i, t->ReturnIds[i]);
++    put(0x50 + 4 * i, t->ReturnScriptBufferIds[i]);
++  }
++  for (int i = 0; i < 16; i++) put(0xbc + 4 * i, t->Variables[i]);
++  const uint8_t* const ip = ScriptBuffers[t->ScriptBufferId].data() + t->IpOffset;
++  std::memcpy(m + 0x158, &ip, sizeof(ip));
++}
++
++void LoadStoryThread() {
++  uint8_t* m;
++  Sc3VmThread* t = StoryThread(m);
++  if (!t) return;
++  const auto get = [&](int offset) {
++    uint32_t v;
++    std::memcpy(&v, m + offset, 4);
++    return v;
++  };
++  // from a save file: nothing that leaves the buffers and the call stack
++  uint8_t* ip;
++  std::memcpy(&ip, m + 0x158, sizeof(ip));
++  const uint32_t buffer = get(0x74), depth = get(0x2c);
++  bool valid = buffer < std::size(ScriptBuffers) && depth <= MaxCallStackDepth;
++  for (uint32_t i = 0; valid && i < depth; i++) valid = get(0x50 + 4 * i) < std::size(ScriptBuffers);
++  if (!valid) {
++    ImpLog(LogLevel::Error, LogChannel::VM, "NOAH: the story thread of the save is damaged: buffer {:d}, depth {:d}\n",
++           buffer, depth);
++    return;
++  }
++  for (const ThreadField& f : ThreadFields) t->*f.Field = get(f.Offset);
++  t->LoopLabelNum = (uint16_t)get(0x28);
++  for (int i = 0; i < MaxCallStackDepth; i++) {
++    t->ReturnIds[i] = (uint16_t)get(0x30 + 4 * i);
++    t->ReturnScriptBufferIds[i] = get(0x50 + 4 * i);
++  }
++  for (int i = 0; i < 16; i++) t->Variables[i] = get(0xbc + 4 * i);
++  t->IpOffset = (uint32_t)(ip - ScriptBuffers[t->ScriptBufferId].data());
++}
++
++void RunHandler(Handler handler, Sc3VmThread* thread) {
++  using Impacto::Vm::Interface::PADinputButtonWentDown;
++  Emu::Init();
++  SyncScripts();
++  SyncInput();
++  alignas(8) uint8_t view[0x160] = {};
++  uint8_t* const code = ScriptBuffers[thread->ScriptBufferId].data();
++  *reinterpret_cast<uint8_t**>(view + 0x158) = code + thread->IpOffset;
++  *reinterpret_cast<uint32_t*>(view + 0x1c) = thread->ScriptParam;
++  *reinterpret_cast<uint32_t*>(view + 0x74) = thread->ScriptBufferId;
++  *reinterpret_cast<uint32_t*>(view + 0x13c) = thread->DialoguePageId;
++  if (handler == FUN_140054610 || handler == FUN_14005aae0 || handler == FUN_14004f640) ReadThumbnail();
++  StoreStoryThread();
++  CurrentThread = thread;
++  DAT_14179cd24 = 0;
++  handler(reinterpret_cast<longlong>(view));
++  CurrentThread = nullptr;
++  thread->IpOffset = (uint32_t)(*reinterpret_cast<uint8_t**>(view + 0x158) - code);
++  thread->ScriptParam = *reinterpret_cast<uint32_t*>(view + 0x1c);
++  thread->DialoguePageId = *reinterpret_cast<uint32_t*>(view + 0x13c);
++  if (DAT_14179cd24 != 0) BlockCurrentScriptThread = true;
++  PADinputButtonWentDown = DAT_1405a70d4;  // the clicks on buttons that the handler turned into pad buttons
++}
++
++// ------------------------------------------------------------------------------------------------ input, sound, misc
++
++ulonglong FUN_140062e60(int group, int index, schar) { return AreaHovered(group, index); }
++
++ulonglong FUN_140063410(longlong*, uint) { return 0; }  // Steam achievements
++void FUN_140047f50(int) {}                              // the count of achievements
++void FUN_140010c80() {}                                 // vector subscript out of range
++
++// name of a key for the config screen: a phone has none
++undefined8 FUN_140064030(undefined8*) { return 0; }
++
++void _ltoa_s(long value, void* text, size_t size, int) { std::snprintf((char*)text, size, "%ld", value); }
++
++// the loudspeaker beside a line of the backlog that has a voice; lit on the selected line
++void BacklogVoiceIcon(int y, uint32_t entry, int alpha) {
++  const float top = (float)y * 1.5f + Emu::At<float>(0x1401f0044) + Emu::At<float>(0x1401f0794);
++  if (top + 36.0f <= ListTop || top >= ListBottom) return;
++  const bool lit = Emu::At<int>(0x1405b0a58) == 1 && Emu::At<uint32_t>(0x14080f34c) == entry;
++  Renderer->EnableScissor();
++  Renderer->SetScissorRect(RectF(0.0f, ListTop, Profile::Game::DesignWidth, ListBottom - ListTop));
++  DrawPart(0x99, 28.0f, lit ? 1184.0f : 1148.0f, 42.0f, 36.0f, RectF(93.0f, top, 42.0f, 36.0f), 0xffffff, alpha);
++  Renderer->DisableScissor();
++}
++
++// ------------------------------------------------------------------------------------------------ not drawn yet
++
++namespace {
++void Missing(const char* what) {
++  static std::vector<const char*> logged;
++  if (std::find(logged.begin(), logged.end(), what) != logged.end()) return;
++  logged.push_back(what);
++  ImpLog(LogLevel::Warning, LogChannel::General, "NOAH: {:s} is not implemented\n", what);
++}
++}  // namespace
++
++void FUN_140024f00(int, uint, uint) { Missing("blend 0x140024f00"); }
++void FUN_1400250c0(int, uint, int, ulonglong, int, int) { Missing("masked blend 0x1400250c0"); }
++}  // namespace Noah
++}  // namespace Impacto

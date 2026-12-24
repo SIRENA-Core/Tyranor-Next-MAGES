@@ -116,8 +116,8 @@
 - `engine/impacto/host-apk/`：宿主 APK 源码、资源、Gradle 与 JVM 单测（见 [`host-apk/README.md`](engine/impacto/host-apk/README.md)）。
 - `engine/impacto/host-build/`：上游构建与依赖锁定 CMake 配置。
 - `engine/impacto/profiles.json`：可启动 profile 清单与 TYN 识别规则（打入 `assets/tyn/profiles.json`）。
-- `tools/impacto/`：补丁导出/应用、上游校验、`test-*.py`、profile 快照、开发/正式构建脚本；`tools/impacto/sg0/` 存放 S;G0 原版界面 Ghidra 反编译机械翻译脚本与修正表（生成文件不手改，修正写入 `phone_fixes.py`）；`tools/impacto/mo6tw-pc/` 与 `tools/impacto/sghd/` 存放对应游戏工具。
-- `docs/`：活跃指南（`porting-guide.md`、`debug-mode.md`）与单作适配记录（`steins-gate-steam-sghd.md`、`steins-gate-0-steam.md`）。
+- `tools/impacto/`：补丁导出/应用、上游校验、`test-*.py`、profile 快照、开发/正式构建脚本；`tools/impacto/sg0/` 存放 S;G0 原版界面 Ghidra 反编译机械翻译脚本与修正表（生成文件不手改，修正写入 `phone_fixes.py`）；`tools/impacto/noah/` 存放 CHAOS;HEAD NOAH 的脚本检查与界面机械翻译工具（修正写入 `ui_fixes.py`）；`tools/impacto/mo6tw-pc/` 与 `tools/impacto/sghd/` 存放对应游戏工具。
+- `docs/`：活跃指南（`porting-guide.md`、`debug-mode.md`）与单作适配记录（`steins-gate-steam-sghd.md`、`steins-gate-0-steam.md`、`chaos-head-noah-steam.md`）。
 - `.github/workflows/`：`impacto-host-tools.yml`（工具/补丁/快照 CI）、`impacto-host-release.yml`（正式签名发布）。
 
 ## 6. 按改动范围检查与交付

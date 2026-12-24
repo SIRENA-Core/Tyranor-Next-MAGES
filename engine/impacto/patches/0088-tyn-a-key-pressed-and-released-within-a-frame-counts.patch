@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 15:21:15 -0800
+Subject: [PATCH] tyn: a key pressed and released within a frame counts
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。同一帧里先按下再松开的键，KeyboardButtonWentDown 会被松开事件清掉，这次按键就丢了。Android 的手势返回（SDL_SCANCODE_AC_BACK）和 adb 注入的按键就是这样，界面里按返回时灵时不灵。现在按下只置位，由每帧开头统一清零。影响所有 profile：只会多收到原本丢失的按键。在 MuMu 模拟器（Android 15）上用 chn-pc-zhs 验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/inputsystem.cpp b/src/inputsystem.cpp
+index 36258e2338f27973a389167afc7994349d1fb12c..0f191426d7a53ebfba1d15fb071b3ab4e5ac6e94 100644
+--- a/src/inputsystem.cpp
++++ b/src/inputsystem.cpp
+@@ -190,8 +190,8 @@ static bool HandleKeyEvent(SDL_KeyboardEvent const* evt) {
+     return true;
+   }
+ #endif
+-  KeyboardButtonWentDown[evt->scancode] =
+-      (evt->down && !KeyboardButtonIsDown[evt->scancode]);
++  // released within the frame it was pressed in (the back gesture of Android): it went down all the same
++  if (evt->down && !KeyboardButtonIsDown[evt->scancode]) KeyboardButtonWentDown[evt->scancode] = true;
+   KeyboardButtonIsDown[evt->scancode] = evt->down;
+   return true;
+ }

@@ -84,3 +84,16 @@
 0082-tyn-libbink2-decode-KB2-audio-as-Bink-1-audio.patch
 0083-tyn-use-highp-float-in-GLES-fragment-shaders-when-su.patch
 0084-tyn-downscale-textures-exceeding-GL_MAX_TEXTURE_SIZE.patch
+0085-tyn-per-file-archive-redirects-in-the-VFS.patch
+0086-tyn-draw-a-game-character-table-from-a-TrueType-font.patch
+0087-tyn-do-not-write-past-the-2D-mask-slots.patch
+0088-tyn-a-key-pressed-and-released-within-a-frame-counts.patch
+0089-tyn-count-the-samples-of-movie-audio-without-timesta.patch
+0090-tyn-every-movie-decoder-flushes-its-own-codec-after-.patch
+0091-tyn-a-profile-can-refuse-to-start-with-a-message.patch
+0092-tyn-jump-command-of-the-debug-mode.patch
+0093-tyn-CHAOS-HEAD-NOAH-original-code-translated-from-Ga.patch
+0094-tyn-CHAOS-HEAD-NOAH-surfaces-drawing-input-and-sound.patch
+0095-tyn-CHAOS-HEAD-NOAH-save-file.patch
+0096-tyn-CHAOS-HEAD-NOAH-Steam-instruction-set-and-engine.patch
+0097-tyn-add-the-Steam-CHAOS-HEAD-NOAH-profiles-Japanese-.patch

@@ -47,12 +47,14 @@ adb shell "run-as com.tyranor.next.impacto sh -c 'cat > files/games/<gameKey>/sa
 | `pause <0\|1>` | 暂停／继续 |
 | `flag <n> <0\|1>` | 设置指定标志位（`FlagWork`） |
 | `var <n> <值>` | 设置指定变量（`ScrWork`） |
+| `jump <缓冲区> <标签>` | 把剧情线程移到已载入剧本的某个标签并清空调用栈（补丁 0092）；配合 `flag`、`var` 进入指定场景。`chn-pc` 系列的诊断问卷打开时会拒绝 |
 | `unlock` | 解锁 CG、音乐、TIPS（补丁 0068） |
 
 ## 实现要点
 
 - 快照内容：`ScrWork`、`FlagWork`、完整的 VM 线程池（`Vm::SaveVmState`／`RestoreVmState`，链表指针按下标保存）、各缓冲区载入的剧本号、剧本用 `LoadPic` 载入的系统贴图（`SpriteLoader` 记下档案与文件号）、SGHD 和 S;G0 的手机状态。
 - 快照在检查点指令执行完时拍，并把线程指回这条指令的开头：恢复后这条指令重新执行，台词重新显示、选项重新建立。
+- `chn-pc` / `chn-pc-zhs` 不支持：快照不含界面代码自己的内存，回退或读取状态后界面可能对不上，请用游戏自己的存档。
 - 恢复时停掉正在播的视频，清空对话框与选项，重载不一致的剧本与系统贴图，再按工作区重新同步背景、立绘与 BGM。不恢复音效与正在播放的语音。
 - `debug-states.bin` 的格式（`TDS2`）依赖 `Sc3VmThread` 的大小：引擎版本变化导致大小不同时整份忽略，不会读错。
 - 验证：MuMu 模拟器（Android 15，不是真机）上用 `sg-pc`（Steam 原文件＋2018 汉化）与 `mo6tw-pc-zhs` 实测以上功能。真机未测。

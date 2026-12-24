@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 22:44:55 -0800
+Subject: [PATCH] tyn: do not write past the 2D mask slots
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。mask 档案按编号载入固定大小的 Masks2D，Steam 版 CHAOS;HEAD NOAH 有 63 张（编号 0-62），超过原来的 32，越界写坏后续全局数据后在载入时崩溃。上限提到 128，超出的编号跳过并记日志；背景按脚本给的编号取蒙版时，越界的编号改用 0 号。其他 profile 行为不变。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/background2d.cpp b/src/background2d.cpp
+index a2c71f38229dea90f92426fb3b953e3f887b97a9..400dd08bbb2fcf4d2bb2ec3c78d83f6c3cb3e446 100644
+--- a/src/background2d.cpp
++++ b/src/background2d.cpp
+@@ -809,7 +809,7 @@ void Background2D::RenderBgWave() {
+   PrimitiveData primitives = Effects::WaveBG.GetPrimitives();
+ 
+   Renderer->DrawPrimitives(
+-      RenderSprite.Sheet, &Masks2D[MaskNumber].MaskSprite.Sheet,
++      RenderSprite.Sheet, &GetMask2D(MaskNumber).MaskSprite.Sheet,
+       ShaderProgramType::MaskedSprite, primitives.Vertices, primitives.Indices,
+       TransformState.ToMatrix(), glm::mat4(1.0f), false,
+       TopologyMode::TriangleStrips);
+@@ -843,7 +843,7 @@ void Background2D::RenderMasked() {
+   maskTransformState.Origin = -maskTransformState.Position;
+   maskTransformState.Scale = newScale;
+ 
+-  Renderer->DrawMaskedSprite(RenderSprite, Masks2D[MaskNumber].MaskSprite,
++  Renderer->DrawMaskedSprite(RenderSprite, GetMask2D(MaskNumber).MaskSprite,
+                              FadeCount, FadeRange, TransformState.ToMatrix(),
+                              maskTransformState.ToMatrix(), Tint, false, false);
+   // also can render Linked buffers, but IDK any examples to test
+@@ -879,7 +879,7 @@ void Background2D::RenderMaskedInverted() {
+   maskTransformState.Origin = -maskTransformState.Position;
+   maskTransformState.Scale = newScale;
+ 
+-  Renderer->DrawMaskedSprite(RenderSprite, Masks2D[MaskNumber].MaskSprite,
++  Renderer->DrawMaskedSprite(RenderSprite, GetMask2D(MaskNumber).MaskSprite,
+                              FadeCount, FadeRange, TransformState.ToMatrix(),
+                              maskTransformState.ToMatrix(), Tint, true, false);
+ }
+diff --git a/src/mask2d.cpp b/src/mask2d.cpp
+index 2840d7a318cae1b9e469fe0993a6b80af69b96eb..5a4b715f141a960fe77648e6b7dea8514991a7f3 100644
+--- a/src/mask2d.cpp
++++ b/src/mask2d.cpp
+@@ -1,5 +1,7 @@
+ #include "mask2d.h"
+ 
++#include "log.h"
++
+ #include "io/memorystream.h"
+ #include "io/vfs.h"
+ #include "util.h"
+@@ -12,6 +14,12 @@ void Mask2D::Init() {
+   std::map<uint32_t, std::string> maskFiles;
+   Io::VfsListFiles("mask", maskFiles);
+   for (auto const& mask : maskFiles) {
++    if (mask.first >= MaxMasks2D) {
++      ImpLog(LogLevel::Warning, LogChannel::General,
++             "Mask {:d} is beyond the {:d} mask slots\n", mask.first,
++             MaxMasks2D);
++      continue;
++    }
+     Masks2D[mask.first].LoadSync(mask.first);
+   }
+ }
+diff --git a/src/mask2d.h b/src/mask2d.h
+index 4c59a976f7b9a2168577f9832c4b61c4c888a8a7..3b9bd1229df2620d6601103b56d1f2d6d047649c 100644
+--- a/src/mask2d.h
++++ b/src/mask2d.h
+@@ -18,8 +18,13 @@ class Mask2D {
+   SpriteSheet MaskSpriteSheet;
+ };
+ 
+-int constexpr MaxMasks2D = 32;
++int constexpr MaxMasks2D = 128;
+ 
+ inline Mask2D Masks2D[MaxMasks2D];
+ 
++// a mask by the number a script gives; the first one for a number without a slot
++inline Mask2D& GetMask2D(int number) {
++  return Masks2D[number >= 0 && number < MaxMasks2D ? number : 0];
++}
++
+ }  // namespace Impacto
+\ No newline at end of file

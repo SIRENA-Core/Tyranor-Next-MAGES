@@ -1,0 +1,123 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 09:50:08 -0800
+Subject: [PATCH] tyn: per-file archive redirects in the VFS
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。profile 可选 Vfs.Redirects：按挂载点和文件编号改读另一挂载点的文件，流和元数据仍报告请求的编号（视频字幕按它匹配）。用于 LanguageBarrier 汉化的 fileRedirection。未声明 Redirects 的 profile 行为不变。 在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 验证。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/io/vfs.cpp b/src/io/vfs.cpp
+index 734c9b691844b5ed6017788d517e7162d0d593ae..cb68f384fc4a7780cabec48cf70361a65dc094dc 100644
+--- a/src/io/vfs.cpp
++++ b/src/io/vfs.cpp
+@@ -47,6 +47,9 @@ static ankerl::unordered_dense::map<std::string, ArchiveList, string_hash,
+                                     std::equal_to<>>
+     Mounts;
+ static std::shared_mutex Lock;
++static std::map<std::pair<std::string, uint32_t>,
++                std::pair<std::string, uint32_t>>
++    Redirects;
+ 
+ static IoError MountInternal(std::string const& mountpoint, Stream* stream,
+                              bool invertMountOrder = false,
+@@ -226,9 +229,24 @@ static IoError GetOrigMetaInternal(std::string const& mountpoint,
+   return IoError_NotFound;
+ }
+ 
+-static IoError GetOrigMetaInternal(std::string const& mountpoint, uint32_t id,
+-                                   FileMeta*& outMeta,
++void VfsRedirect(std::string const& mountpoint, uint32_t id,
++                 std::string const& targetMountpoint, uint32_t targetId) {
++  std::unique_lock lock{Lock};
++  Redirects[{mountpoint, id}] = {targetMountpoint, targetId};
++}
++
++static IoError GetOrigMetaInternal(std::string const& requestedMountpoint,
++                                   uint32_t requestedId, FileMeta*& outMeta,
+                                    VfsArchive*& outArchive) {
++  std::string mountpoint = requestedMountpoint;
++  uint32_t id = requestedId;
++  if (!Redirects.empty()) {
++    auto redirect = Redirects.find({mountpoint, id});
++    if (redirect != Redirects.end()) {
++      std::tie(mountpoint, id) = redirect->second;
++    }
++  }
++
+   auto it = Mounts.find(mountpoint);
+   if (it == Mounts.end()) return IoError_NotFound;
+ 
+@@ -263,6 +281,7 @@ IoError VfsGetMetaImpl(std::string const& mountpoint, T file,
+   }
+ 
+   *outMeta = *origMeta;
++  if constexpr (std::convertible_to<T, uint32_t>) outMeta->Id = file;
+   outMeta->ArchiveMountPoint = mountpoint;
+   outMeta->ArchiveFileName = archive->BaseStream->Meta.FileName;
+   if (outMeta->Size < 0) {
+@@ -328,7 +347,11 @@ IoError VfsOpenImpl(std::string const& mountpoint, T file, Stream** outStream) {
+     return err;
+   }
+ 
+-  return OpenInternal(mountpoint, archive, origMeta, outStream);
++  err = OpenInternal(mountpoint, archive, origMeta, outStream);
++  if constexpr (std::convertible_to<T, uint32_t>) {
++    if (err == IoError_OK) (*outStream)->Meta.Id = file;
++  }
++  return err;
+ }
+ 
+ IoError SlurpInternal(VfsArchive* archive, FileMeta* origMeta, void*& outMemory,
+diff --git a/src/io/vfs.h b/src/io/vfs.h
+index 3d73216e8dbf8102b40daf91c378a3b6b2644616..2376cad44319a77cadd9b6c0e05289def2069dc1 100644
+--- a/src/io/vfs.h
++++ b/src/io/vfs.h
+@@ -44,6 +44,11 @@ IoError VfsSlurp(std::string const& mountpoint, std::string const& fileName,
+                  void*& outMemory, int64_t& outSize);
+ IoError VfsSlurp(std::string const& mountpoint, uint32_t id, void*& outMemory,
+                  int64_t& outSize);
++// Files asked for by id on `mountpoint` are read from `targetId` on
++// `targetMountpoint` instead. Streams keep reporting the requested mount point
++// and id, so lookups keyed on them (video subtitles) still apply.
++void VfsRedirect(std::string const& mountpoint, uint32_t id,
++                 std::string const& targetMountpoint, uint32_t targetId);
+ // You can provide a filled outListing, we'll clear it
+ IoError VfsListFiles(std::string const& mountpoint,
+                      std::map<uint32_t, std::string>& outListing);
+diff --git a/src/profile/vfs.cpp b/src/profile/vfs.cpp
+index 1244ac3bfa01240559a4abd0494ce79276f0148a..384501c5a55acd14aff1af6a3ab5ab89491416db 100644
+--- a/src/profile/vfs.cpp
++++ b/src/profile/vfs.cpp
+@@ -36,6 +36,28 @@ void Configure() {
+     Pop();
+   }
+ 
++  // Optional: { {mount, id, targetMount, targetId}, ... }
++  if (TryPushMember("Redirects")) {
++    AssertIs(LUA_TTABLE);
++    ForEachProfileArray([](size_t index) {
++      AssertIs(LUA_TTABLE);
++      lua_rawgeti(LuaState, -1, 1);
++      std::string mount(EnsureGetArrayElement<std::string>());
++      Pop();
++      lua_rawgeti(LuaState, -1, 2);
++      uint32_t id = EnsureGetArrayElement<uint32_t>();
++      Pop();
++      lua_rawgeti(LuaState, -1, 3);
++      std::string targetMount(EnsureGetArrayElement<std::string>());
++      Pop();
++      lua_rawgeti(LuaState, -1, 4);
++      uint32_t targetId = EnsureGetArrayElement<uint32_t>();
++      Pop();
++      Io::VfsRedirect(mount, id, targetMount, targetId);
++    });
++    Pop();
++  }
++
+   Pop();
+ }
+ }  // namespace Vfs
