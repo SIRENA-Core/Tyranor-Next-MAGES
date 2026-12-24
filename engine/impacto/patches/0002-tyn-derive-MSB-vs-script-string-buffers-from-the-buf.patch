@@ -183,10 +183,10 @@ index 08d0e762924fdc59508203677dcf62d047d22e32..5fed42ac66846865c828714b84f60d66
        &dummy, 255, *Profile::Dialogue::DialogueFont, TipListEntryFontSize,
        Profile::Dialogue::ColorTable[DefaultColorIndex], 1.0f,
 diff --git a/src/vm/inst_dialogue.cpp b/src/vm/inst_dialogue.cpp
-index 5585e5a872349afb6f23cc36973f8133c57ff277..cabef04ab30ff3e0361d528adecd9e02c8567e1c 100644
+index 16711f63a69ef7430a2e1fc1abb1ae51a8a8c00d..5f461e1328c45dbc10c8fd252e6c30ec5eecb089 100644
 --- a/src/vm/inst_dialogue.cpp
 +++ b/src/vm/inst_dialogue.cpp
-@@ -972,21 +972,21 @@ VmInstruction(InstSel) {
+@@ -973,21 +973,21 @@ VmInstruction(InstSel) {
      case 1: {
        PopUint16(selStrNum);
        auto offset = ScriptGetStrAddress(thread->ScriptBufferId, selStrNum);
@@ -211,7 +211,7 @@ index 5585e5a872349afb6f23cc36973f8133c57ff277..cabef04ab30ff3e0361d528adecd9e02
                                         .BufferId = thread->ScriptBufferId,
                                         .IpOffset = offset});
        PopExpression(arg2);
-@@ -995,7 +995,7 @@ VmInstruction(InstSel) {
+@@ -996,7 +996,7 @@ VmInstruction(InstSel) {
      case 0x82: {
        PopMsbString(line);
        PopExpression(arg2);
@@ -221,7 +221,7 @@ index 5585e5a872349afb6f23cc36973f8133c57ff277..cabef04ab30ff3e0361d528adecd9e02
                                         .IpOffset = line});
      } break;
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index 190871648918d91162a1ab243aaaeef70a8c1681..1a0a06e6f215f0016adf9b2fa7c25284e9c4a11a 100644
+index 53cda0064b35859a2d06be563bd842ebc29fcfa2..6997da3b9ecd72040cb2cd242f5491de9b2996ab 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
 @@ -773,11 +773,11 @@ VmInstruction(InstSystemMes) {

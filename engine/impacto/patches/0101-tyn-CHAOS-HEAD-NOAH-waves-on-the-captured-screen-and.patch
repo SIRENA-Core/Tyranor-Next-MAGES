@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 03:34:33 -0800
+Subject: [PATCH] tyn: CHAOS HEAD NOAH waves on the captured screen and turned
+ backgrounds
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。妄想场景把截下的画面用波纹（类型 14，0x140014c50）画回屏幕，39 个剧本共 69 处。引擎没有把截图交给绘制，画的是空纹理，盖住后面的 CG；波纹还多乘了蒙版的一个像素，用在截图上时波形也不推进。三处都按原版改正，网格改为原版的 161 x 91 点。背景类型 20（0x140015640，绕图上一点缩放和旋转，10 个剧本）按原版公式补上。只对 InstructionSet::NOAH 生效。背景类型 25（剧本 129 一处）仍按普通背景画。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 查看妄想 CG，类型 20 用调试变量核对位置、角度和透明度。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/profiles/chn-pc/common.lua b/profiles/chn-pc/common.lua
+index 15b77d8c7302589b63a0d33bc0a82dada6a65968..a707d3efe381c1391b4f4901639d3e4098893592 100644
+--- a/profiles/chn-pc/common.lua
++++ b/profiles/chn-pc/common.lua
+@@ -10,9 +10,9 @@ root.Vm.ScrWorkMaskCount = 3;
+ root.Vm.ScrWorkMaskStructSize = 10;
+ root.Vm.ScrWorkMaskPri2Offset = 7;
+ root.UseMoviePriority = true;
+--- The scripts fill the wave list (10:30), but no picture is ever drawn with it. The original has room for 100.
++-- The waves of 10:30 bend the captured screen in the delusions (0x140014c50): room for 100, 161 x 91 points.
+ root.UseWaveEffects = true;
+-root.WaveEffects = { WaveMaxCount = 100, BGWaveGridSize = { X = 160, Y = 90 } };
++root.WaveEffects = { WaveMaxCount = 100, BGWaveGridSize = { X = 161, Y = 91 } };
+ root.PlatformId = 2097152; -- 0x200000, Game_Steam.exe 0x140057080
+ do
+     local sv = root.ScriptVars;
+diff --git a/src/background2d.cpp b/src/background2d.cpp
+index c86ed6217c1a65310fe5044c8f1b795ab8d34427..781867ecef0c7fa4cc8161db689a0f793297ac31 100644
+--- a/src/background2d.cpp
++++ b/src/background2d.cpp
+@@ -482,6 +482,18 @@ void Background2D::UpdateState(const int bgId) {
+             ScrWork[SW_BG1ALPHA_OFS + structOfsOffset]) /
+            256.0f;
+ 
++  // CHAOS;HEAD NOAH type 20 (0x140015640): scaled and turned around a point of the picture (SX, SY) that lies at
++  // (POSX, POSY), whatever the display mode; only the fade count makes it transparent
++  if (GameInstructionSet == Vm::InstructionSet::NOAH && RenderType == 20) {
++    const BgTransformState state = BgTransformState::GetBgTransformState(bgId);
++    TransformState = BgTransformState();
++    TransformState.Origin = state.Subsection.GetPos();
++    TransformState.Position = state.Position - TransformState.Origin;
++    TransformState.Scale = state.Scale;
++    TransformState.Rotation = state.Rotation;
++    Tint = glm::vec4(1.0f, 1.0f, 1.0f, FadeCount / 256.0f);
++  }
++
+   if (Show) {
+     if (ScrWork[SW_BGLINK]) {
+       LinkBuffers(ScrWork[SW_BGLINK], bgId);
+@@ -632,6 +644,9 @@ void Capture2D::UpdateState(const int capId) {
+   FadeRange = ScrWork[SW_CAP1MASKFADERANGE + structOffset];
+   FadeCount = ScrWork[SW_CAP1FADECT + structOffset];
+ 
++  // the picture that was captured; without it an empty texture is drawn over the scene
++  if (GameInstructionSet == Vm::InstructionSet::NOAH) RenderSprite = BgSprite;
++
+   SetTransformState(ScrWork[SW_CAP1DISPMODE + structOffset],
+                     BgTransformState::GetCapTransformState(capId));
+ 
+@@ -811,6 +826,15 @@ void Background2D::RenderBgWave() {
+ 
+   PrimitiveData primitives = Effects::WaveBG.GetPrimitives();
+ 
++  // The original of CHAOS;HEAD NOAH (0x140014c50, 0x1400162f0) has no mask here. The vertices have no place in one, so
++  // the whole picture would take a single pixel of it.
++  if (GameInstructionSet == Vm::InstructionSet::NOAH) {
++    Renderer->DrawPrimitives(RenderSprite.Sheet, nullptr, ShaderProgramType::Sprite, primitives.Vertices,
++                             primitives.Indices, TransformState.ToMatrix(), glm::mat4(1.0f), false,
++                             TopologyMode::TriangleStrips);
++    return;
++  }
++
+   Renderer->DrawPrimitives(
+       RenderSprite.Sheet, &GetMask2D(MaskNumber).MaskSprite.Sheet,
+       ShaderProgramType::MaskedSprite, primitives.Vertices, primitives.Indices,
+@@ -1077,6 +1101,12 @@ void Background2D::RenderExplode() {
+ }
+ 
+ bool IsBgWaveEffectActive() {
++  // CHAOS;HEAD NOAH waves the captured screen in its delusions
++  if (GameInstructionSet == Vm::InstructionSet::NOAH &&
++      std::ranges::any_of(Screencaptures, [](const auto& capture) {
++        return capture.Show && (capture.RenderType == 14 || capture.RenderType == 28);
++      }))
++    return true;
+   return std::ranges::any_of(Backgrounds, [](const auto& currentBg) {
+     return currentBg.RenderType == 14 || currentBg.RenderType == 28;
+   });

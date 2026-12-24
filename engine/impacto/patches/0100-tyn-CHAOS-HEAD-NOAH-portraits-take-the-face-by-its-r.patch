@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 03:34:33 -0800
+Subject: [PATCH] tyn: CHAOS HEAD NOAH portraits take the face by its record
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+仅 TYN。Steam 版的 10:05（0x140059450）把编号的高 16 位当作表情，画的时候按 MVL 部件表的记录序号取（0x140067f10），嘴型和眼睛再按这条记录的名字找；引擎按名字末尾的数字找，而且高 16 位为 0 时沿用上一张立绘的表情。结果是脚本里 5822 次有效的立绘载入，只有 65 次画得对，其余不显示或表情错误。改为按记录序号，并照原版保留整个编号，读档后由脚本重新载入。只对 InstructionSet::NOAH 生效。在 MuMu 模拟器（Android 15，x86_64 运行 arm64 库，不是真机）上用 chn-pc-zhs 查看十余个剧本的立绘、表情、眨眼。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/character2d.cpp b/src/character2d.cpp
+index d88fd0a1949275ea0646ff059a818361133ae6e9..7e3c93ac0462e55216706466ae581cb17924592f 100644
+--- a/src/character2d.cpp
++++ b/src/character2d.cpp
+@@ -49,6 +49,11 @@ bool Character2D::LoadSync(uint32_t charaId) {
+     size_t vertexCount = static_cast<size_t>(Io::ReadLE<int>(stream));
+     size_t vertexOffset = static_cast<size_t>(Io::ReadLE<int>(stream));
+ 
++    // CHAOS;HEAD NOAH: the face of a portrait is the number of its record, not the number in its name (0x140067f10);
++    // the mouths and eyes of a face are found by its name
++    const bool faceIsRecord = GameInstructionSet == Vm::InstructionSet::NOAH;
++    ankerl::unordered_dense::map<std::string, int> records;
++
+     for (int i = 0; i < stateCount; i++) {
+       int count = Io::ReadLE<int>(stream);
+       int start = Io::ReadLE<int>(stream);
+@@ -71,6 +76,19 @@ bool Character2D::LoadSync(uint32_t charaId) {
+         idx += 3;
+         id = (0x30000000 | (id << 8)) | (atoi(&name[idx]) - 1);
+       }
++      if (faceIsRecord) {
++        name[31] = 0;
++        const std::string full = name;
++        const std::string face = full.substr(0, full.size() < 2 ? 0 : full.size() - 2);
++        const auto parent = records.find(face);
++        const char part = full.size() < 2 ? 0 : full[full.size() - 2];
++        if (parent != records.end() && (part == 'L' || part == 'E')) {
++          id = (part == 'L' ? 0x40000000 : 0x30000000) | (parent->second << 8) | (full.back() - '1');
++        } else {
++          records.emplace(full, i);
++          id = i;
++        }
++      }
+       int64_t back = stream->Position;
+ 
+       stream->Seek(start, SEEK_SET);
+diff --git a/src/vm/inst_noah.h b/src/vm/inst_noah.h
+index 9b65e42d56cdf36818e13cd3d8f6c238e31ff734..7cae03d8913b5023aaf3dc763cee4dff553a5f68 100644
+--- a/src/vm/inst_noah.h
++++ b/src/vm/inst_noah.h
+@@ -7,6 +7,7 @@
+ #include "../games/noah/emu.h"
+ #include "../games/noah/noah.h"
+ #include "../games/noah/noahfuncs.h"
++#include "../character2d.h"
+ #include "inst_system.h"
+ #include "inst_misc.h"
+ #include "inst_movie.h"
+@@ -118,6 +119,30 @@ inline void InstNoahTextLanguage(Sc3VmThread* thread, float dt) {
+ // 01:27, 10:1B, 10:3F: one byte
+ inline void InstNoahByte(Sc3VmThread* thread, float dt) { thread->IpOffset += 3; }
+ 
++// 10:05 (0x140059450): the face is the upper half of the number, also when that is 0; the whole number is kept, the
++// scripts load it again after a saved game
++inline void InstNoahCHAload(Sc3VmThread* thread, float dt) {
++  using namespace Profile::ScriptVars;
++  const uint32_t start = thread->IpOffset;
++  thread->IpOffset += 2;
++  const bool exact = NoahDetail::ReadU8(thread) != 0;
++  const int slot = GetBufferId(ExpressionEval(thread));
++  const int characterId = ExpressionEval(thread);
++  int* const cha = &ScrWork[Profile::Vm::ScrWorkChaStructSize * slot];
++  Character2D& character = Characters2D[ScrWork[SW_CHA1SURF + slot]];
++  if (character.Status == LoadStatus::Loading) {
++    thread->IpOffset = start;
++    BlockCurrentScriptThread = true;
++    return;
++  }
++  cha[SW_CHA1FACE] = (int)((uint32_t)characterId >> 16);
++  if (((cha[SW_CHA1NO] ^ characterId) & (exact ? 0xFFFFFF : 0xFFFF)) == 0) return;
++  cha[SW_CHA1NO] = exact ? characterId | 0x10000000 : characterId;
++  character.LoadAsync(characterId);
++  thread->IpOffset = start;
++  BlockCurrentScriptThread = true;
++}
++
+ // 10:3C / 10:3D (0x14005d6f0, 0x14005d760): read and ignored
+ inline void InstNoahFaceLoad(Sc3VmThread* thread, float dt) {
+   thread->IpOffset += 3;
+diff --git a/src/vm/opcodetables_noah.h b/src/vm/opcodetables_noah.h
+index 5788482d261e8ab95fc0820e32c0407bcbaedc2d..067dddc707c14821640c092479fa67c13118c40d 100644
+--- a/src/vm/opcodetables_noah.h
++++ b/src/vm/opcodetables_noah.h
+@@ -80,6 +80,7 @@ inline void Configure_NOAH() {
+ 
+   OpcodeTableUser1_NOAH[0x00] = InstNoahMSinit;
+   OpcodeTableUser1_NOAH[0x01] = InstBGload;
++  OpcodeTableUser1_NOAH[0x05] = InstNoahCHAload;
+   OpcodeTableUser1_NOAH[0x0a] = InstNoahNop;
+   OpcodeTableUser1_NOAH[0x0b] = InstNoahNop;
+   OpcodeTableUser1_NOAH[0x0f] = InstNoahNop;

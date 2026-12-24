@@ -30,10 +30,10 @@ and from the title (CONTINUE > LOAD) with the confirmation; the game goes on
 after loading.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 37bd441807bd0668bb711411d5798707ca702cbf..a5cbd26f92bc0cdc63e62bf0256c0e4e3966a81f 100644
+index f0ae870361bc3f08d8c1124769981e1f44938021..ecc8b95394313e3d113ae4ad43277aaea50cacb7 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -285,6 +285,8 @@ set(Impacto_Src
+@@ -290,6 +290,8 @@ set(Impacto_Src
      src/games/sg0/phoneemu.cpp
      src/games/sg0/phonerine.cpp
      src/games/sg0/phoneshim.cpp
@@ -282,10 +282,10 @@ index 90c5f5560437280c50bfa1b8747f52d59f023290..0419818ae1648b0898e10175282da053
  
  root.Sprites = {};
 diff --git a/src/game.cpp b/src/game.cpp
-index c256a9dd978d7fd6539ae6a70f195280a8397258..1e50e388b772b99449c7298183eb9796ce265277 100644
+index 253ee59d83f0448b8304f2c8fbf1d6fe17fcc114..cf072b8b8ff941e573b4d6cd370cf39dc9934a8f 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -802,6 +802,10 @@ void Render() {
+@@ -803,6 +803,10 @@ void Render() {
        for (auto const& menu : UI::Menus[DrawComponents[i]]) {
          menu->Render();
        }

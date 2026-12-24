@@ -39,10 +39,10 @@ PhoneWave -> call, the call scene follows; save and load keep the phone data.
 TYN only.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 788c630166fb5cdeacf94acc52d4a8352a72b6a2..b5a8bdcbeb957a09a7bc40aebc0736db64277348 100644
+index 245db701db00b6e471147b8114409a273a6b481d..98df18aa8db8604329bb032dc91932912e4c6584 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -267,6 +267,7 @@ set(Impacto_Src
+@@ -272,6 +272,7 @@ set(Impacto_Src
      src/games/sghd/sysmesbox.cpp
      src/games/sghd/tipsmenu.cpp
      src/games/sghd/tipssystem.cpp
@@ -50,7 +50,7 @@ index 788c630166fb5cdeacf94acc52d4a8352a72b6a2..b5a8bdcbeb957a09a7bc40aebc0736db
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -649,6 +650,8 @@ set(Impacto_Header
+@@ -656,6 +657,8 @@ set(Impacto_Header
      src/games/sghd/sysmesbox.h
      src/games/sghd/tipsmenu.h
      src/games/sghd/tipssystem.h
@@ -2209,10 +2209,10 @@ index ef429e60c3e37e95350257261979c8c92e1b5c39..6d50dcd23ebdb3166a47587b9bba150b
  int constexpr MaxExtraMenus = 10;
  
 diff --git a/src/vm/inst_dialogue.cpp b/src/vm/inst_dialogue.cpp
-index 94fcdb411f5b63a2399cf5579dc9127af1e66602..331b8f32d82fb12b18a28a379c64b77a2b6cf451 100644
+index b807e434b44fba73e2d232ad1c640f1aefd78e18..cdabdff7be9ee836b0a7182a607010ed62d05256 100644
 --- a/src/vm/inst_dialogue.cpp
 +++ b/src/vm/inst_dialogue.cpp
-@@ -638,6 +638,21 @@ VmInstruction(InstMesMain) {
+@@ -639,6 +639,21 @@ VmInstruction(InstMesMain) {
  
    assert(pageState == Shown);
  
@@ -2234,7 +2234,7 @@ index 94fcdb411f5b63a2399cf5579dc9127af1e66602..331b8f32d82fb12b18a28a379c64b77a
    const bool autoForward = currentPage.AdvanceMethod == AutoForward ||
                             currentPage.AdvanceMethod == AutoForwardSyncVoice;
    if (!autoForward) {
-@@ -674,6 +689,7 @@ VmInstruction(InstMesMain) {
+@@ -675,6 +690,7 @@ VmInstruction(InstMesMain) {
      SetFlag(currentPage.Id + SF_CHAANIME, false);
      SetFlag(currentPage.Id + SF_SHOWWAITICON, false);
      SetFlag(SF_SYSMENUDISABLE, true);
@@ -2272,7 +2272,7 @@ index bc164848b11d0b9ec57dc1315c7a318fb5890285..5ae96310142272a97eb70f054aaefcec
  // Instructions that take one byte and have no other effect that is understood yet (10:1B).
  inline void InstSghdSkipByte(Sc3VmThread* thread, float dt) {
 diff --git a/src/vm/inst_system.cpp b/src/vm/inst_system.cpp
-index 3044f00a9a40ae514aeb4691db800b62acb42c58..68a1a3145d82c2e8ad61e4624039d6ec6e8022cd 100644
+index c56ad549b9cb7614eda3152034290798c64ee977..83198f5b1996a99b9fce1aec1bbff34115e175e3 100644
 --- a/src/vm/inst_system.cpp
 +++ b/src/vm/inst_system.cpp
 @@ -25,6 +25,7 @@

@@ -142,8 +142,8 @@ android {
         // Android 11+ only: the host needs all-files access to read the game folder through a path.
         minSdk = 30
         targetSdk = 36
-        versionCode = 15
-        versionName = if (hostOnly) "0.1.0-hostonly" else "0.4.8"
+        versionCode = 16
+        versionName = if (hostOnly) "0.1.0-hostonly" else "0.4.9"
         ndk { abiFilters += "arm64-v8a" }
     }
 

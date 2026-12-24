@@ -10,10 +10,10 @@ the text mode table the layout reads; the TIPS bits are the save system ones.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 1fba50e0c45257389afe4cca2897e2d925a521e6..2d877ba3ac0a22bbd4e593879c1a8b5de27a68fc 100644
+index 4026975640b000a4ce16c57d9daa9fe203c66f8a..a92e58f2f256dc0fed6ca89de981aefa23c965f2 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -288,6 +288,7 @@ set(Impacto_Src
+@@ -293,6 +293,7 @@ set(Impacto_Src
      src/games/sg0/sysmenu.cpp
      src/games/sg0/savemenu.cpp
      src/games/sg0/config.cpp

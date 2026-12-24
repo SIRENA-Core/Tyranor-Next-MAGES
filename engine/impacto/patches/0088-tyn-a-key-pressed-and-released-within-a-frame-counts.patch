@@ -11,10 +11,10 @@ Content-Transfer-Encoding: 8bit
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 
 diff --git a/src/inputsystem.cpp b/src/inputsystem.cpp
-index 36258e2338f27973a389167afc7994349d1fb12c..0f191426d7a53ebfba1d15fb071b3ab4e5ac6e94 100644
+index 618795859af8d4889c11686a3d4996b884436c31..71882ed7be4848816ea8afd60c9754ca66a445eb 100644
 --- a/src/inputsystem.cpp
 +++ b/src/inputsystem.cpp
-@@ -190,8 +190,8 @@ static bool HandleKeyEvent(SDL_KeyboardEvent const* evt) {
+@@ -202,8 +202,8 @@ static bool HandleKeyEvent(SDL_KeyboardEvent const* evt) {
      return true;
    }
  #endif

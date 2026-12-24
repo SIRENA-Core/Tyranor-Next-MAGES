@@ -10,7 +10,7 @@ waited for it forever.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/src/game.cpp b/src/game.cpp
-index 51fe2f47aea44a723320cdb0bd9c7a99e6a4a2c8..cef3fe29a86257c390c56e9b43037ff6b452a0bd 100644
+index d453dffbc2b246eeaefa32e39c4ef2ea2dd8f801..69f813917f3ec516b8f273af0d8bbf298e4b9d7f 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
 @@ -294,8 +294,11 @@ void UpdateGameState(float dt) {

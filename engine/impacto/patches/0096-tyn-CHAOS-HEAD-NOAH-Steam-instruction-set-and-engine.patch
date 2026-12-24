@@ -11,10 +11,10 @@ Content-Transfer-Encoding: 8bit
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index e50ff4623213406a190373f9ec95eff10684f484..dc33df21c8570ea82daa86bd7ab0faf5bcc19057 100644
+index ab0a6228033d2562a2ef86f3d2f403c21f87eded..b3f43a76227933692e536b9d4ac7549e1a3336e9 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -290,6 +290,11 @@ set(Impacto_Src
+@@ -295,6 +295,11 @@ set(Impacto_Src
      src/games/sg0/savemenu.cpp
      src/games/sg0/config.cpp
      src/games/sg0/tips.cpp
@@ -26,7 +26,7 @@ index e50ff4623213406a190373f9ec95eff10684f484..dc33df21c8570ea82daa86bd7ab0faf5
      src/games/mo8/savemenu.cpp
  
      src/games/darling/sysmesbox.cpp
-@@ -669,6 +674,12 @@ set(Impacto_Header
+@@ -676,6 +681,12 @@ set(Impacto_Header
      src/games/sg0/phone.h
      src/games/sg0/phoneemu.h
      src/games/sg0/phoneglobals.h
@@ -39,7 +39,7 @@ index e50ff4623213406a190373f9ec95eff10684f484..dc33df21c8570ea82daa86bd7ab0faf5
      src/games/sghd/optionsmenu.h
      src/games/sghd/helpmenu.h
      src/games/sghd/titlemenu.h
-@@ -1458,6 +1469,10 @@ target_link_libraries(impacto PRIVATE ${Impacto_Libs})
+@@ -1465,6 +1476,10 @@ target_link_libraries(impacto PRIVATE ${Impacto_Libs})
  
  target_compile_options(impacto PRIVATE "$<$<C_COMPILER_ID:MSVC>:/utf-8>")
  target_compile_options(impacto PRIVATE "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
@@ -51,7 +51,7 @@ index e50ff4623213406a190373f9ec95eff10684f484..dc33df21c8570ea82daa86bd7ab0faf5
  if (IMPACTO_WARNINGS)
      if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
 diff --git a/src/audio/audiosystem.cpp b/src/audio/audiosystem.cpp
-index 876912a808ca5696cd38a205b789091970bba2cd..20230124245297181e7dfca38e56507ae6c60ebd 100644
+index 3df8800573e9474d21ecece9b8172a3ca7b10ae1..e82732aad3905cb13f4346dbe8764f6a0dee9afc 100644
 --- a/src/audio/audiosystem.cpp
 +++ b/src/audio/audiosystem.cpp
 @@ -4,6 +4,7 @@
@@ -71,8 +71,8 @@ index 876912a808ca5696cd38a205b789091970bba2cd..20230124245297181e7dfca38e56507a
 +  for (int i = AC_VOICE0;
 +       i <= AC_VOICE2 && Profile::Vm::GameInstructionSet != Vm::InstructionSet::NOAH; i++) {
      const int charId = DialoguePages[i - AC_VOICE0].CurrentVoiceCharacterId;
-     const int mappedCharId = ScrWork[SW_CHARACTERIDMAPPING + charId];
-     const float voiceVolumeModifier =
+     const int mappedCharId = SW_CHARACTERIDMAPPING == 0
+                                  ? charId
 diff --git a/src/background2d.cpp b/src/background2d.cpp
 index 400dd08bbb2fcf4d2bb2ec3c78d83f6c3cb3e446..c86ed6217c1a65310fe5044c8f1b795ab8d34427 100644
 --- a/src/background2d.cpp
@@ -159,10 +159,10 @@ index 7c188b4c3cdef2c97bb4ad97f41e63ccbeb1bbd1..367fc274a01bfc2b1e58f198a97f9724
          Vm::Sc3VmThread& thread = Vm::ThreadPool[id];
          thread.ScriptBufferId = buffer;
 diff --git a/src/game.cpp b/src/game.cpp
-index 6bcd734c2db0d5bf35b3701d053512e406662e8f..8ca17e60f653c05fe5878e5a8265c13ed6229570 100644
+index 8e1be9a3f7700cdf29acd43e3f3d620085517d5f..78cb929069711534314d10b5ef4c19464fff193b 100644
 --- a/src/game.cpp
 +++ b/src/game.cpp
-@@ -710,6 +710,7 @@ void Render() {
+@@ -711,6 +711,7 @@ void Render() {
      }
      for (int i = 0; i < Vm::MaxThreads; i++) {
        if (DrawComponents[i] == DrawComponentType::None) break;
@@ -313,10 +313,10 @@ index 3544329631f43acf4ff8710fc5587bf748af04ac..d2085173ae20000d81f7405a65583324
  int constexpr MaxExtraMenus = 10;
  
 diff --git a/src/vm/inst_dialogue.cpp b/src/vm/inst_dialogue.cpp
-index 4c386cb3208d27cac61910df14182ad58092759c..56c462acc79b9ceeb536030edc1a6fe26d862e06 100644
+index 9eb24fa47f61dff4a4212d500480760b005bd090..d2a632879f240211aaa7c157d60c3da06c9c2cc4 100644
 --- a/src/vm/inst_dialogue.cpp
 +++ b/src/vm/inst_dialogue.cpp
-@@ -1288,6 +1288,8 @@ VmInstruction(InstSetRevMes) {
+@@ -1291,6 +1291,8 @@ VmInstruction(InstSetRevMes) {
  }
  
  void ChkMesSkip(float dt) {
@@ -468,10 +468,10 @@ index 0000000000000000000000000000000000000000..9b65e42d56cdf36818e13cd3d8f6c238
 +
 +}  // namespace Impacto
 diff --git a/src/vm/inst_sound.cpp b/src/vm/inst_sound.cpp
-index e799acbc246af16b4f179de74d458f452290fb3f..d822cf7ba4c45233369b1bc0892cabf6ba966b56 100644
+index 1235edbba6eb65f99af1780532de3cd228e54677..2c47eb78fcd340a64b5efc179aea8f411176ebd5 100644
 --- a/src/vm/inst_sound.cpp
 +++ b/src/vm/inst_sound.cpp
-@@ -216,6 +216,7 @@ VmInstruction(InstSysSeload) {
+@@ -222,6 +222,7 @@ VmInstruction(InstSysSeload) {
    if (Profile::Vm::GameInstructionSet == InstructionSet::MO8 ||
        Profile::Vm::GameInstructionSet == InstructionSet::MO6TWPC ||
        Profile::Vm::GameInstructionSet == InstructionSet::CHN ||

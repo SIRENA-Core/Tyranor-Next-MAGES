@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: tyn-patches <tyn-patches@users.noreply.github.com>
+Date: Thu, 24 Dec 2026 01:45:49 -0800
+Subject: [PATCH] tyn: no crash in games without achievements or a save system
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+可向上游提交。上游 1b25e4e 起每帧和多条指令直接调用 AchievementSystem::Implementation，它只在 profile 声明 AchievementData 时创建，其余 profile（mo6tw、rne、darling、dash 和本仓库的 PC profile）一启动就解引用空指针。默认改为上游自带的 NullAchievementSystem。BGMduelPlay 改用带检查的 SaveSystem::SetBgmFlag，没有存档系统的 profile 不再崩溃。声明了 AchievementData 的 profile 行为不变。
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+diff --git a/src/data/achievementsystem.h b/src/data/achievementsystem.h
+index ce897b4093308989724474700915523b8fff12c0..87ab9ccb2c9cc6860baa3ddeb576136c51a612ec 100644
+--- a/src/data/achievementsystem.h
++++ b/src/data/achievementsystem.h
+@@ -87,7 +87,9 @@ class NullAchievementSystem final : public AchievementSystemBase {
+   bool UnlockAchievement(size_t) override { return false; }
+ };
+ 
+-inline std::unique_ptr<AchievementSystemBase> Implementation = nullptr;
++// Never empty: the engine calls it without a check, and most profiles have no AchievementData
++inline std::unique_ptr<AchievementSystemBase> Implementation =
++    std::make_unique<NullAchievementSystem>();
+ 
+ void MountAchievementFile();
+ LoadStatus GetLoadStatus();
+diff --git a/src/vm/inst_sound.cpp b/src/vm/inst_sound.cpp
+index 2c47eb78fcd340a64b5efc179aea8f411176ebd5..84d725648a05d7530cfa13dd07bc18fab35d6060 100644
+--- a/src/vm/inst_sound.cpp
++++ b/src/vm/inst_sound.cpp
+@@ -149,8 +149,8 @@ VmInstruction(InstBGMduelPlay) {
+       PopExpression(arg1);
+       PopExpression(arg2);
+ 
+-      SaveSystem::Implementation->SetBgmFlag(arg1, true);
+-      SaveSystem::Implementation->SetBgmFlag(arg2, true);
++      SaveSystem::SetBgmFlag(arg1, true);
++      SaveSystem::SetBgmFlag(arg2, true);
+ 
+       AchievementSystem::Implementation->UpdateBGMAchievements();
+ 

@@ -33,10 +33,10 @@ Chinese patch: title (KB2j, alpha) loops, the alpha overlays play, the world
 line change movie imv007 plays all 211 frames with sound.
 
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index a76b614f99036321e8e9f82a9954315ddb2d27f4..930fefcf5c8cd78336172e6ae603c0a1c6964dd6 100644
+index 3d68be64bbccd0ecf3899c7b8a7d0cd25a83bfdc..2834ea3a69219c348c2d68456d5e18708c04354c 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -836,6 +836,28 @@ if (WIN32)
+@@ -843,6 +843,28 @@ if (WIN32)
      )
  endif ()
  
@@ -65,7 +65,7 @@ index a76b614f99036321e8e9f82a9954315ddb2d27f4..930fefcf5c8cd78336172e6ae603c0a1
  add_library(clHCA STATIC vendor/clHCA/clHCA.c)
  target_include_directories(clHCA PUBLIC vendor/clHCA)
  
-@@ -860,6 +882,7 @@ target_include_directories(squish PUBLIC vendor/squish)
+@@ -867,6 +889,7 @@ target_include_directories(squish PUBLIC vendor/squish)
  
  set(Impacto_Lib_Targets
      clHCA
@@ -73,7 +73,7 @@ index a76b614f99036321e8e9f82a9954315ddb2d27f4..930fefcf5c8cd78336172e6ae603c0a1
      minilua
      pcg
      squish
-@@ -1262,6 +1285,7 @@ if (NOT DEFINED IMPACTO_DISABLE_FFMPEG)
+@@ -1269,6 +1292,7 @@ if (NOT DEFINED IMPACTO_DISABLE_FFMPEG)
      list(APPEND Impacto_Src
          src/video/ffmpegplayer.cpp
          src/video/ffmpegstream.cpp
